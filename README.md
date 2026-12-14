@@ -71,7 +71,7 @@ docs/                 images for this README
 - [x] Trajectory planning
 - [x] PID control with a motor simulation
 - [x] Evaluation metrics and a tuning experiment
-- [ ] ROS 2 wrapper with RViz visualisation
+- [x] ROS 2 wrapper with RViz visualisation (`ros2 launch ros/arm.launch.py`)
 - [ ] C++ controller node
 - [ ] Gazebo simulation
 - [ ] Fleet Management System

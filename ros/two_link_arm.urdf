@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<!-- A description of our two-link arm that ROS tools (like RViz) can read.
+     Links are the solid parts; joints connect them and say how they can move. -->
+<robot name="two_link_arm">
+
+  <material name="grey"><color rgba="0.5 0.5 0.5 1"/></material>
+  <material name="blue"><color rgba="0.12 0.47 0.71 1"/></material>
+  <material name="orange"><color rgba="1.0 0.5 0.05 1"/></material>
+
+  <link name="base_link">
+    <visual>
+      <geometry><cylinder radius="0.12" length="0.1"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+
+  <!-- Link 1: 1.0 m long, lying along its own x axis -->
+  <link name="link1">
+    <visual>
+      <origin xyz="0.5 0 0" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.04" length="1.0"/></geometry>
+      <material name="blue"/>
+    </visual>
+  </link>
+
+  <!-- Link 2: 0.7 m long -->
+  <link name="link2">
+    <visual>
+      <origin xyz="0.35 0 0" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.03" length="0.7"/></geometry>
+      <material name="orange"/>
+    </visual>
+  </link>
+
+  <link name="tool">
+    <visual>
+      <geometry><sphere radius="0.05"/></geometry>
+      <material name="grey"/>
+    </visual>
+  </link>
+
+  <!-- Shoulder: rotates link1 around the vertical (z) axis at the base -->
+  <joint name="joint1" type="revolute">
+    <parent link="base_link"/>
+    <child link="link1"/>
+    <origin xyz="0 0 0.05"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.1416" upper="3.1416" effort="50" velocity="5"/>
+  </joint>
+
+  <!-- Elbow: at the end of link1 -->
+  <joint name="joint2" type="revolute">
+    <parent link="link1"/>
+    <child link="link2"/>
+    <origin xyz="1.0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-3.1416" upper="3.1416" effort="50" velocity="5"/>
+  </joint>
+
+  <!-- Tip of the arm, fixed to the end of link2 -->
+  <joint name="tool_joint" type="fixed">
+    <parent link="link2"/>
+    <child link="tool"/>
+    <origin xyz="0.7 0 0"/>
+  </joint>
+</robot>
