@@ -8,7 +8,6 @@ What it does, 50 times per second:
 It listens on /target_point: send it an (x, y) point and the arm plans a smooth
 trajectory there and follows it. With no commands, it tours some waypoints.
 """
-import time
 
 import numpy as np
 import rclpy

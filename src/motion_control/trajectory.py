@@ -8,6 +8,7 @@ We use a quintic (5th-order) polynomial. It starts and stops with zero
 velocity AND zero acceleration, so the motion has no sudden jerks.
 That is gentler on motors and easier for a controller to follow.
 """
+
 from dataclasses import dataclass
 
 import numpy as np

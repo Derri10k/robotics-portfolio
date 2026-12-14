@@ -7,6 +7,7 @@ angles get it there?"
 For a two-link arm there is an exact answer from the law of cosines.
 Most targets have TWO answers: elbow up and elbow down.
 """
+
 import numpy as np
 
 from motion_control.robot_model import PlanarArm

@@ -1,4 +1,5 @@
 """Pick a target, solve IK, and draw both arm solutions. Saves ik_solutions.png."""
+
 import matplotlib
 
 matplotlib.use("Agg")

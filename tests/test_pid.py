@@ -58,8 +58,12 @@ def test_no_control_means_no_motion_without_load():
 
 def test_pd_leaves_steady_error_under_load_but_pid_removes_it():
     traj = QuinticTrajectory([0.0, 0.0], [1.0, -1.0], duration=2.0)
-    pd = track_trajectory(traj, PIDController(kp=60, ki=0, kd=8), default_arm_sim(traj.start), settle_time=3.0)
-    pid = track_trajectory(traj, PIDController(kp=60, ki=100, kd=8), default_arm_sim(traj.start), settle_time=3.0)
+    pd = track_trajectory(
+        traj, PIDController(kp=60, ki=0, kd=8), default_arm_sim(traj.start), settle_time=3.0
+    )
+    pid = track_trajectory(
+        traj, PIDController(kp=60, ki=100, kd=8), default_arm_sim(traj.start), settle_time=3.0
+    )
     # PD settles where kp * error balances the load: 1.5 / 60 = 0.025 rad on the shoulder.
     assert pd.final_error[0] == pytest.approx(1.5 / 60, rel=0.05)
     assert np.all(pid.final_error < 0.002)

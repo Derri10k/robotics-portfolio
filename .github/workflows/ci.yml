@@ -1,0 +1,61 @@
+# Continuous Integration: GitHub runs this automatically on every push and pull request.
+# If anything fails, the commit gets a red cross on GitHub; if all passes, a green tick.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    name: Lint and format check
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .
+
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]"
+      - run: python -m pytest --cov-report=xml
+      - name: Run the tuning experiment
+        run: python experiments/tuning_sweep.py
+      - name: Save experiment results
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tuning-results
+          path: results/
+
+  ros2:
+    name: ROS 2 Jazzy smoke test
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    steps:
+      - uses: actions/checkout@v4
+      - name: Launch the arm and send it a target
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          ros2 launch ros/arm.launch.py rviz:=false &
+          sleep 8
+          ros2 topic pub --once /target_point geometry_msgs/msg/Point "{x: 0.5, y: 1.2}"
+          sleep 4
+          timeout 10 ros2 run tf2_ros tf2_echo base_link tool > tf.txt 2>&1 || true
+          cat tf.txt
+          grep -q "Translation: \[0.500, 1.200" tf.txt

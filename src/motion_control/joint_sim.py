@@ -9,6 +9,7 @@ to speed up, damping is friction that slows it down, and load is a steady
 push from outside (like gravity pulling the arm down). This is enough
 to see real control behaviour: lag, overshoot and wobble.
 """
+
 import numpy as np
 
 

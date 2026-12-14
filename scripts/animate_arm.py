@@ -6,6 +6,7 @@ Saves docs/arm_demo.gif (or the file given with --out).
 Try different gains, for example:
     python scripts/animate_arm.py --kp 20 --ki 0 --kd 0 --out wobbly.gif
 """
+
 import argparse
 from pathlib import Path
 
@@ -36,7 +37,7 @@ pid = PIDController(kp=args.kp, ki=args.ki, kd=args.kd, output_limit=50)
 # Plan and run each leg of the journey, carrying the arm's state over between legs.
 desired_all, actual_all = [], []
 sim = default_arm_sim(inverse_kinematics_2link(arm, waypoints[0]))
-for a, b in zip(waypoints, waypoints[1:]):
+for b in waypoints[1:]:
     traj = QuinticTrajectory(sim.position, inverse_kinematics_2link(arm, b), duration=2.0)
     result = track_trajectory(traj, pid, sim, dt=0.001, settle_time=0.3)
     desired_all.extend(result.desired[::40])  # keep every 40th step = 25 frames per second
@@ -74,5 +75,7 @@ def draw(i):
 
 
 Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-FuncAnimation(fig, draw, frames=len(actual_all), blit=True).save(args.out, writer=PillowWriter(fps=25), dpi=60)
+FuncAnimation(fig, draw, frames=len(actual_all), blit=True).save(
+    args.out, writer=PillowWriter(fps=25), dpi=60
+)
 print(f"Saved {args.out} ({len(actual_all)} frames)")

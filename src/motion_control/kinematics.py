@@ -3,6 +3,7 @@
 Forward kinematics answers: "if the joints are at these angles,
 where is each part of the arm?"
 """
+
 import numpy as np
 
 from motion_control.robot_model import PlanarArm
@@ -23,9 +24,7 @@ def forward_kinematics(arm: PlanarArm, joint_angles) -> np.ndarray:
 
     absolute_angles = np.cumsum(q)
     lengths = np.asarray(arm.link_lengths)
-    steps = np.column_stack(
-        (lengths * np.cos(absolute_angles), lengths * np.sin(absolute_angles))
-    )
+    steps = np.column_stack((lengths * np.cos(absolute_angles), lengths * np.sin(absolute_angles)))
     points = np.vstack((np.zeros(2), np.cumsum(steps, axis=0)))
     return points
 

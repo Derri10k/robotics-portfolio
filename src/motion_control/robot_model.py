@@ -1,4 +1,5 @@
 """Robot model: the fixed facts about the arm (link lengths and joint limits)."""
+
 from dataclasses import dataclass
 
 import numpy as np

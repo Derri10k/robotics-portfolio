@@ -1,4 +1,5 @@
 """Draw the arm in a few poses and save the picture as arm_poses.png."""
+
 import matplotlib
 
 matplotlib.use("Agg")  # save to a file instead of opening a window

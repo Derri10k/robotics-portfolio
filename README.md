@@ -1,5 +1,7 @@
 # Robotics Software Portfolio
 
+[![CI](https://github.com/Derri10k/robotics-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/Derri10k/robotics-portfolio/actions/workflows/ci.yml)
+
 A simulated robotics software stack, built from first principles in Python (with C++ and ROS 2 to come).
 It's organised as three connected projects:
 

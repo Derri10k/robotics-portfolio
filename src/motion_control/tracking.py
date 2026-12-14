@@ -3,6 +3,7 @@
 This is the main entry point other projects will use:
 "follow this trajectory and tell me how it went".
 """
+
 from dataclasses import dataclass
 
 import numpy as np

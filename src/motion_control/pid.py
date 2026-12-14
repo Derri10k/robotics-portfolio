@@ -1,15 +1,16 @@
 """PID control: compare where a joint SHOULD be with where it IS, and push to fix it.
 
-    error = desired position - actual position
+error = desired position - actual position
 
-    P (proportional): push harder the bigger the error is right now.
-    I (integral):     push harder if the error has been there a long time
-                      (fixes small errors that P alone leaves behind).
-    D (derivative):   push against the error's rate of change, like a
-                      shock absorber, so the joint doesn't wobble.
+P (proportional): push harder the bigger the error is right now.
+I (integral):     push harder if the error has been there a long time
+                  (fixes small errors that P alone leaves behind).
+D (derivative):   push against the error's rate of change, like a
+                  shock absorber, so the joint doesn't wobble.
 
-    torque = kp * error + ki * (sum of error over time) + kd * (rate of change of error)
+torque = kp * error + ki * (sum of error over time) + kd * (rate of change of error)
 """
+
 import numpy as np
 
 

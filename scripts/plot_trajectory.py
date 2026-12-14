@@ -3,6 +3,7 @@
 Uses IK to find joint angles for the start and goal points, then a quintic
 trajectory between them. Saves trajectory.png.
 """
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -20,7 +21,9 @@ traj = QuinticTrajectory(start_q, goal_q, duration=3.0)
 times, pos, vel, acc = traj.sample_many(dt=0.01)
 
 fig, axes = plt.subplots(2, 2, figsize=(11, 8))
-for data, ax, label in zip((pos, vel, acc), axes.flat, ("position (rad)", "velocity (rad/s)", "acceleration (rad/s²)")):
+for data, ax, label in zip(
+    (pos, vel, acc), axes.flat, ("position (rad)", "velocity (rad/s)", "acceleration (rad/s²)")
+):
     ax.plot(times, data[:, 0], label="joint 1")
     ax.plot(times, data[:, 1], label="joint 2")
     ax.set_xlabel("time (s)")

@@ -7,6 +7,7 @@ then save:
     results/tuning_heatmaps.png  colour maps of overshoot and settling time
     results/tuning_report.md     a short written summary with the best gains
 """
+
 import csv
 from pathlib import Path
 
@@ -66,9 +67,15 @@ for ax, key, title in zip(
     for i in range(len(KP_VALUES)):
         for j in range(len(KD_VALUES)):
             if not np.isnan(data[i, j]):
-                ax.text(j, i, f"{data[i, j]:.1f}" if key == "overshoot_pct" else f"{data[i, j]:.2f}",
-                        ha="center", va="center", fontsize=8,
-                        color="black" if (data[i, j] - low) < 0.5 * (high - low) else "white")
+                ax.text(
+                    j,
+                    i,
+                    f"{data[i, j]:.1f}" if key == "overshoot_pct" else f"{data[i, j]:.2f}",
+                    ha="center",
+                    va="center",
+                    fontsize=8,
+                    color="black" if (data[i, j] - low) < 0.5 * (high - low) else "white",
+                )
     fig.colorbar(image, ax=ax)
 fig.suptitle(f"PID tuning sweep, shoulder joint, 1 rad step, ki = {KI}")
 fig.tight_layout()
@@ -116,6 +123,8 @@ lines += [
 
 print(f"Ran {len(rows)} experiments.")
 if best:
-    print(f"Best gains: kp={best['kp']}, ki={best['ki']}, kd={best['kd']}  "
-          f"(settles in {best['settling_time_s']:.3f} s, overshoot {best['overshoot_pct']:.2f} %)")
+    print(
+        f"Best gains: kp={best['kp']}, ki={best['ki']}, kd={best['kd']}  "
+        f"(settles in {best['settling_time_s']:.3f} s, overshoot {best['overshoot_pct']:.2f} %)"
+    )
 print("Saved results/tuning_results.csv, results/tuning_heatmaps.png, results/tuning_report.md")
