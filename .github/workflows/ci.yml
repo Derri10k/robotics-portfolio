@@ -33,13 +33,15 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
       - run: python -m pytest --cov-report=xml
-      - name: Run the tuning experiment
-        run: python experiments/tuning_sweep.py
+      - name: Run the experiments
+        run: |
+          python experiments/tuning_sweep.py
+          python experiments/ik_benchmark.py
       - name: Save experiment results
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
         with:
-          name: tuning-results
+          name: experiment-results
           path: results/
 
   ros2:

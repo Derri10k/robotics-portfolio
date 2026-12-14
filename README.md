@@ -42,6 +42,19 @@ A two-link planar arm (link lengths 1.0 m and 0.7 m) driven by simulated motors 
 
 **Tuning sweep:** 36 (kp, kd) combinations on a 1 rad step. The best gains with under 5% overshoot were kp=160, ki=100, kd=16, which gave a 0.16 s rise time and 3.2% overshoot. Full report: [results/tuning_report.md](results/tuning_report.md).
 
+### 6-DOF arm and numerical IK
+
+A 6-joint arm with the dimensions of a common industrial cobot (about 0.85 m reach), modelled with Denavit-Hartenberg parameters. Its inverse kinematics is solved numerically with damped least squares, which is how production robot software handles arms that have no simple formula.
+
+| Module | What it does |
+|---|---|
+| `serial_arm.py` | DH-based forward kinematics for any serial arm, plus the geometric Jacobian |
+| `numerical_ik.py` | Damped-least-squares IK for full 6-D poses (position and orientation), with joint limits and random restarts |
+
+![6-DOF arm reaching a target pose](docs/six_dof_arm.png)
+
+IK benchmark: see [results/ik_benchmark.md](results/ik_benchmark.md) for the success rate and solve times on random poses, from both a cold start and a warm start.
+
 ## Run it yourself
 
 ```bash
@@ -53,6 +66,8 @@ python -m pytest                        # run all tests
 python scripts/compare_pid.py           # P vs PD vs PID plot
 python experiments/tuning_sweep.py      # tuning experiment + report
 python scripts/animate_arm.py           # docs/arm_demo.gif
+python scripts/plot_six_dof.py          # 3D arm picture
+python experiments/ik_benchmark.py      # IK benchmark report
 python scripts/animate_arm.py --kp 20 --ki 0 --kd 0 --out wobbly.gif   # try your own gains
 ```
 
@@ -73,6 +88,7 @@ docs/                 images for this README
 - [x] Trajectory planning
 - [x] PID control with a motor simulation
 - [x] Evaluation metrics and a tuning experiment
+- [x] 6-DOF arm with numerical IK
 - [x] ROS 2 wrapper with RViz visualisation (`ros2 launch ros/arm.launch.py`)
 - [ ] C++ controller node
 - [ ] Gazebo simulation
