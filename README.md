@@ -8,11 +8,18 @@ It's organised as three connected projects:
 
 | # | Project | Status |
 |---|---|---|
-| 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Core complete, ROS 2 next |
+| 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Planned |
 | 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
+
+> **Lab report:** [docs/LAB_REPORT.md](docs/LAB_REPORT.md) covers the methods, every measured result, a discussion and the limitations, all in one place.
+
+## Demo
+
+_Demo video coming soon: the 6-DOF arm doing pick-and-place over a wall in Gazebo, planned by MoveIt 2._
+
 
 ![Arm following waypoints under PID control](docs/arm_demo.gif)
 
@@ -127,6 +134,8 @@ python experiments/tuning_sweep.py      # tuning experiment + report
 python scripts/animate_arm.py           # docs/arm_demo.gif
 python scripts/plot_six_dof.py          # 3D arm picture
 python experiments/ik_benchmark.py      # IK benchmark report
+python experiments/robustness.py        # noise and payload experiment
+python experiments/build_report.py      # docs/LAB_REPORT.md from all results
 python scripts/animate_arm.py --kp 20 --ki 0 --kd 0 --out wobbly.gif   # try your own gains
 ```
 
@@ -153,5 +162,6 @@ docs/                 images for this README
 - [x] Gazebo simulation with ros2_control
 - [x] MoveIt 2 obstacle-aware planning
 - [x] Safety layer: limits, command validation, safe-stop, fault injection
+- [x] Lab report with robustness experiment
 - [ ] Fleet Management System
 - [ ] Verification Platform with CI

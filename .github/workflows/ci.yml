@@ -37,6 +37,8 @@ jobs:
         run: |
           python experiments/tuning_sweep.py
           python experiments/ik_benchmark.py
+          python experiments/robustness.py
+          python experiments/build_report.py
       - name: Save experiment results
         if: matrix.python-version == '3.12'
         uses: actions/upload-artifact@v4
