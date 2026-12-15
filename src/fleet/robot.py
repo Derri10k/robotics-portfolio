@@ -29,6 +29,7 @@ class RobotState(Enum):
     MOVING = "moving"
     CHARGING = "charging"
     STRANDED = "stranded"
+    BROKEN = "broken"  # frozen by a fault until repaired
 
 
 @dataclass
@@ -42,6 +43,7 @@ class Robot:
     going_to_charge: bool = False
     job: int | None = None  # id of the job this robot is working on, if any
     homing: bool = False  # driving to a parking spot; can be given a job on the way
+    last_heartbeat: int = 0  # last tick this robot reported "I'm alive"
 
     def assign_route(self, path: list[Cell], to_charger: bool = False, homing: bool = False) -> None:
         """Follow a path from the planner. path[0] must be the robot's current cell."""
@@ -59,7 +61,7 @@ class Robot:
 
     def step(self) -> str | None:
         """Advance one tick. Returns a short event message, or None if nothing notable happened."""
-        if self.state == RobotState.STRANDED:
+        if self.state in (RobotState.STRANDED, RobotState.BROKEN):
             return None
 
         if self.state == RobotState.CHARGING:

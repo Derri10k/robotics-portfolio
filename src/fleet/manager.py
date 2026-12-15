@@ -8,6 +8,10 @@ Every tick it:
        and sends a free robot to charge if its battery is too low for any waiting job
     4. sends robots with nothing to do to a parking spot, so they don't block
        chargers, drop-offs or shelves
+    0. (with recovery on) checks the heartbeat watchdog. For each robot that has
+       gone silent: freeze its bookings where it actually is, hand its job to
+       another robot if the item wasn't picked yet, and re-plan every robot
+       whose booked route runs through the broken robot's cell
     5. advances the simulator by one tick
 """
 
@@ -27,6 +31,7 @@ class FleetManager:
     sim: FleetSimulator
     orders: list[Job]  # every order of the run, sorted by arrival time
     strategy: str = "optimal"
+    recovery: bool = True  # react to breakdowns reported by the watchdog
     queue: list[Job] = field(default_factory=list)
     _next_order: int = 0
     _busy_until: dict[int, int] = field(default_factory=dict)  # robot id -> tick its pick/drop ends
@@ -36,9 +41,14 @@ class FleetManager:
             raise ValueError(f"strategy must be one of {list(ALLOCATORS)}")
         self.jobs = {job.job_id: job for job in self.orders}
         self.warehouse_parking = set(self.sim.warehouse.parking)
+        self.reassigned = 0
+        self.detection_delays: list[int] = []
 
     def step(self) -> None:
         now = self.sim.tick
+        if self.recovery:
+            for robot in self.sim.watchdog():
+                self._recover(robot)
         while self._next_order < len(self.orders) and self.orders[self._next_order].created <= now:
             self.queue.append(self.orders[self._next_order])
             self._next_order += 1
@@ -105,6 +115,46 @@ class FleetManager:
 
         self.sim.step()
 
+    def _recover(self, broken) -> None:
+        """Respond to a robot the watchdog reported as silent."""
+        now = self.sim.tick
+        if broken.state != RobotState.BROKEN:
+            return
+        self.detection_delays.append(now - self.sim.broken_since[broken.robot_id])
+        self.sim._log(
+            broken, f"watchdog: no heartbeat for {self.sim.heartbeat_timeout}+ s, starting recovery"
+        )
+
+        # 1. Its old bookings say it's still driving. Replace them: it's parked where it stopped.
+        if self.sim.traffic == "reserve":
+            self.sim.reservations.reserve(broken.robot_id, [broken.cell], now)
+        broken.route = []
+
+        # 2. If it hadn't picked its item yet, give the order to another robot.
+        if broken.job is not None:
+            job = self.jobs[broken.job]
+            if job.status == JobStatus.ASSIGNED and job.picked is None:
+                job.status = JobStatus.WAITING
+                job.robot_id = None
+                job.assigned = None
+                broken.job = None
+                self.queue.insert(0, job)  # front of the queue: it has waited long enough
+                self.reassigned += 1
+                self.sim._log(broken, f"job {job.job_id} handed back to the queue")
+
+        # 3. Anyone planning to drive through its cell must find another way.
+        for robot in self.sim.robots:
+            if robot is broken or robot.state != RobotState.MOVING or broken.cell not in robot.route:
+                continue
+            goal, to_charger, homing = robot.route[-1], robot.going_to_charge, robot.homing
+            path = self.sim.plan(robot, goal)
+            if path is None:
+                path = [robot.cell]  # stop for now; it re-plans on a later tick
+                if self.sim.traffic == "reserve":
+                    self.sim.reservations.reserve(robot.robot_id, path, now)
+            robot.assign_route(path, to_charger=to_charger and len(path) > 1, homing=homing)
+            self.sim._log(robot, f"re-planned around broken robot {broken.robot_id}")
+
     def _choose_drop_off(self, robot, job: Job) -> None:
         """Deliver to the nearest drop-off station that no other robot is using or heading to."""
         claimed = self.sim.claimed_cells(ignore=robot)
@@ -157,4 +207,7 @@ class FleetManager:
             "backlog": len(self.queue),
             "oldest_waiting": max((self.sim.tick - j.created for j in self.queue), default=0),
             "collisions": self.sim.conflicts,
+            "breakdowns": sum(1 for e in self.sim.events if e.text.startswith("BREAKDOWN")),
+            "reassigned": self.reassigned,
+            "mean_detection": statistics.mean(self.detection_delays) if self.detection_delays else 0.0,
         }

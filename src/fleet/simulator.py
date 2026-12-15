@@ -25,6 +25,7 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
+from fleet.faults import Breakdown
 from fleet.planner import astar
 from fleet.robot import Robot, RobotState, energy_for
 from fleet.traffic import ReservationTable, count_conflicts, space_time_astar
@@ -52,7 +53,9 @@ class FleetSimulator:
     traffic: str = "none"
     tick: int = 0
     errands_done: int = 0
-    conflicts: int = 0  # collisions seen (only possible with traffic="none")
+    conflicts: int = 0  # collisions seen (only possible with traffic="none", or after a breakdown)
+    breakdowns: list[Breakdown] = field(default_factory=list)  # faults to inject, sorted by time
+    heartbeat_timeout: int = 3  # seconds of silence before the watchdog reports a robot
     failed_plans: int = 0  # times a collision-free route could not be found yet
     events: list[Event] = field(default_factory=list)
     history: list[list[tuple[Cell, float, RobotState]]] = field(default_factory=list)
@@ -64,6 +67,10 @@ class FleetSimulator:
             raise ValueError(f"traffic must be one of {TRAFFIC_MODES}")
         self._dist_cache: dict[tuple[Cell, Cell], int] = {}
         self.reservations = ReservationTable()
+        self._next_breakdown = 0
+        self._repair_at: dict[int, int] = {}
+        self.broken_since: dict[int, int] = {}
+        self._reported: set[int] = set()
         if self.traffic == "reserve":
             for robot in self.robots:  # every robot starts parked where it stands
                 self.reservations.reserve(robot.robot_id, [robot.cell], self.tick)
@@ -189,9 +196,12 @@ class FleetSimulator:
     def step(self) -> None:
         """Advance the whole fleet by one tick."""
         self.tick += 1
+        self._inject_faults()
         before = [r.cell for r in self.robots]
         for robot in self.robots:
             message = robot.step()
+            if robot.state != RobotState.BROKEN:
+                robot.last_heartbeat = self.tick
             if message:
                 self._log(robot, message)
                 if "STRANDED" in message and self.traffic == "reserve":
@@ -213,6 +223,46 @@ class FleetSimulator:
     def run(self, ticks: int) -> None:
         for _ in range(ticks):
             self.step()
+
+    # ----- faults ---------------------------------------------------------------
+
+    def watchdog(self) -> list[Robot]:
+        """Robots that have been silent for longer than the heartbeat timeout (each reported once)."""
+        silent = []
+        for robot in self.robots:
+            if robot.robot_id in self._reported:
+                continue
+            if self.tick - robot.last_heartbeat > self.heartbeat_timeout:
+                self._reported.add(robot.robot_id)
+                silent.append(robot)
+        return silent
+
+    def _inject_faults(self) -> None:
+        while self._next_breakdown < len(self.breakdowns):
+            fault = self.breakdowns[self._next_breakdown]
+            if fault.tick > self.tick:
+                break
+            self._next_breakdown += 1
+            robot = self.robots[fault.robot_id]
+            if robot.state in (RobotState.STRANDED, RobotState.BROKEN):
+                continue
+            robot.state = RobotState.BROKEN  # frozen in place; its route and bookings stay as they were
+            self._repair_at[robot.robot_id] = self.tick + fault.repair_time
+            self.broken_since[robot.robot_id] = self.tick
+            self._log(robot, f"BREAKDOWN at {robot.cell}")
+
+        for robot in self.robots:
+            if robot.state == RobotState.BROKEN and self.tick >= self._repair_at[robot.robot_id]:
+                robot.state = RobotState.IDLE
+                robot.route = []
+                robot.going_to_charge = False
+                robot.homing = False
+                robot.last_heartbeat = self.tick
+                self._reported.discard(robot.robot_id)
+                del self.broken_since[robot.robot_id]
+                if self.traffic == "reserve":
+                    self.reservations.reserve(robot.robot_id, [robot.cell], self.tick)
+                self._log(robot, "repaired")
 
     def _share_chargers(self) -> None:
         """If a robot is waiting for a charger and none is free, the most charged robot
