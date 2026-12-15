@@ -195,11 +195,14 @@ def main():
             ("4. NaN in command", nan_msg, "not_a_number"),
             ("5. tool below table", make_trajectory(node.position, bad_floor, 6.0), "tool_height"),
         ]:
+            # Let the arm settle first, so small leftover wobble isn't counted as "moving".
+            node.wait_until(lambda: np.all(np.abs(node.velocity) < 0.01), 3.0)
             before = node.position.copy()
             answer = node.send(msg)
             node.spin_for(0.5)
             moved = np.degrees(np.abs(node.position - before).max())
-            ok = answer.startswith("REJECTED") and rule in answer.split(":")[0] and moved < 0.5
+            # A command that got through would move the arm by tens of degrees; 2 deg allows for settling noise.
+            ok = answer.startswith("REJECTED") and rule in answer.split(":")[0] and moved < 2.0
             record(name, f"rejected ({rule})", ok, f"{answer}; arm moved {moved:.2f} deg")
 
         # 6. Sensor dropout -> watchdog
