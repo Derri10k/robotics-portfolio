@@ -9,7 +9,7 @@ It's organised as three connected projects:
 | # | Project | Status |
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
-| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | In progress: map and path planning done |
+| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | In progress: map, path planning and battery-aware robot simulator done |
 | 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
@@ -147,6 +147,10 @@ A fleet of warehouse robots on a grid map: shelves, charging docks and drop-off 
 |---|---|
 | `fleet/warehouse.py` | The warehouse map, loaded from a readable text layout, with chargers, drop-offs and shelf pick points |
 | `fleet/planner.py` | A* shortest-path search with a Manhattan heuristic, with Dijkstra as the baseline |
+| `fleet/robot.py` | One robot: position, route, state (idle, moving, charging, stranded) and a battery model |
+| `fleet/simulator.py` | Tick-based fleet simulator: one charger per robot, event log, and two battery policies |
+
+![Four robots doing errands and charging](docs/fleet_demo.gif)
 
 ![A* vs Dijkstra on the warehouse map](docs/fleet_planner.png)
 
@@ -155,7 +159,13 @@ A fleet of warehouse robots on a grid map: shelves, charging docks and drop-off 
 ```bash
 python scripts/plot_warehouse.py         # docs/fleet_planner.png
 python experiments/planner_benchmark.py  # A* vs Dijkstra report
+python scripts/animate_fleet.py          # docs/fleet_demo.gif
+python experiments/battery_policy.py     # battery policy experiment
 ```
+
+**Battery policy experiment:** when should a robot stop working and go to charge? A *naive* rule (work until the battery drops below a threshold) strands robots unless it keeps a large 25% margin. An *energy-aware* rule (only accept an errand if the robot can still reach a charger afterwards) never stranded a robot at any setting, and got more work done. See [results/battery_policy.md](results/battery_policy.md).
+
+![Battery policy results](results/battery_policy.png)
 
 ## Project layout
 
@@ -184,7 +194,7 @@ docs/                 images for this README
 - [x] Lab report with robustness experiment
 - [ ] Fleet Management System
   - [x] Warehouse map and A* path planning
-  - [ ] Robot simulator with battery model
+  - [x] Robot simulator with battery model
   - [ ] Job queue and task allocation
   - [ ] Multi-robot conflict avoidance (space-time planning)
   - [ ] Failure detection and recovery
