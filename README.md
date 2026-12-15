@@ -9,7 +9,7 @@ It's organised as three connected projects:
 | # | Project | Status |
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
-| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Planned |
+| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | In progress: map and path planning done |
 | 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
@@ -139,10 +139,29 @@ python experiments/build_report.py      # docs/LAB_REPORT.md from all results
 python scripts/animate_arm.py --kp 20 --ki 0 --kd 0 --out wobbly.gif   # try your own gains
 ```
 
+## Fleet Management System
+
+A fleet of warehouse robots on a grid map: shelves, charging docks and drop-off stations, with each cell one square metre of floor.
+
+| Module | What it does |
+|---|---|
+| `fleet/warehouse.py` | The warehouse map, loaded from a readable text layout, with chargers, drop-offs and shelf pick points |
+| `fleet/planner.py` | A* shortest-path search with a Manhattan heuristic, with Dijkstra as the baseline |
+
+![A* vs Dijkstra on the warehouse map](docs/fleet_planner.png)
+
+**Planner benchmark** (500 random routes): both planners always find a shortest path, but A* searches far fewer cells. See [results/planner_benchmark.md](results/planner_benchmark.md).
+
+```bash
+python scripts/plot_warehouse.py         # docs/fleet_planner.png
+python experiments/planner_benchmark.py  # A* vs Dijkstra report
+```
+
 ## Project layout
 
 ```
 src/motion_control/   the motion-control package
+src/fleet/            the fleet management package
 tests/                pytest test suite
 scripts/              plots and animations
 experiments/          tuning experiments
@@ -164,4 +183,12 @@ docs/                 images for this README
 - [x] Safety layer: limits, command validation, safe-stop, fault injection
 - [x] Lab report with robustness experiment
 - [ ] Fleet Management System
+  - [x] Warehouse map and A* path planning
+  - [ ] Robot simulator with battery model
+  - [ ] Job queue and task allocation
+  - [ ] Multi-robot conflict avoidance (space-time planning)
+  - [ ] Failure detection and recovery
+  - [ ] Fleet experiments: throughput vs fleet size
+  - [ ] ROS 2 fleet manager with RViz
+  - [ ] C++ planner core with Python bindings
 - [ ] Verification Platform with CI

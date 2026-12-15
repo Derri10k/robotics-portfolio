@@ -18,7 +18,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=motion_control --cov-report=term-missing"
+addopts = "--cov=motion_control --cov=fleet --cov-report=term-missing"
 
 [tool.ruff]
 line-length = 110

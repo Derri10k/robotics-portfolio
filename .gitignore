@@ -10,3 +10,4 @@ coverage.xml
 build/
 install/
 log/
+!docs/*.png
