@@ -71,6 +71,27 @@ jobs:
           cat tf.txt
           grep -q "Translation: \[0.500, 1.200" tf.txt
 
+  fleet-ros2:
+    name: ROS 2 fleet manager smoke test
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Python dependencies
+        run: |
+          apt-get update
+          apt-get install -y python3-scipy
+      - name: Launch the fleet, break a robot, check the fleet is healthy
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          ros2 launch ros/fleet/fleet.launch.py rviz:=false speed:=20.0 repair_time:=600 &
+          sleep 15
+          ros2 topic pub --once /fleet/breakdown std_msgs/msg/Int32 "{data: 0}"
+          sleep 3
+          timeout 20 ros2 topic echo --once --full-length /fleet/status std_msgs/msg/String > status.txt
+          python3 ros/fleet/check_status.py status.txt
+
   cpp:
     name: C++ controller build and unit tests
     runs-on: ubuntu-24.04

@@ -9,7 +9,7 @@ It's organised as three connected projects:
 | # | Project | Status |
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
-| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete in simulation: see the [fleet report](docs/FLEET_REPORT.md). ROS 2 and C++ parts in progress |
+| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete in simulation and live in ROS 2 with RViz: see the [fleet report](docs/FLEET_REPORT.md). C++ planner core in progress |
 | 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
@@ -198,6 +198,20 @@ python experiments/build_fleet_report.py # docs/FLEET_REPORT.md from all fleet r
 
 ![Fleet sizing results](results/fleet_sizing.png)
 
+### Live in ROS 2 with RViz
+
+The same fleet manager runs as a ROS 2 node, in real time (or faster), using standard message types: the floor as a `nav_msgs/OccupancyGrid`, robots, booked routes, loads and stations as `visualization_msgs/MarkerArray`, and a JSON status on `/fleet/status`. You can break robots and add orders while it runs. A CI job launches it headless, breaks a robot and checks the fleet stays healthy.
+
+```bash
+ros2 launch ros/fleet/fleet.launch.py                                    # terminal 1: fleet + RViz
+ros2 topic pub --once /fleet/breakdown std_msgs/msg/Int32 "{data: 2}"     # terminal 2: break robot 2
+ros2 topic pub --once /fleet/add_orders std_msgs/msg/Int32 "{data: 20}"   # a rush of 20 orders
+ros2 topic echo /fleet/status                                            # live status
+ros2 launch ros/fleet/fleet.launch.py robots:=8 drop_offs:=4 speed:=8.0  # bigger fleet, faster
+```
+
+Robot colours in RViz: blue = driving, orange with a yellow box = carrying an item, green = charging, red = broken, grey = idle. The line in front of each robot is its booked route.
+
 ## Project layout
 
 ```
@@ -230,6 +244,6 @@ docs/                 images for this README
   - [x] Multi-robot conflict avoidance (space-time planning)
   - [x] Failure detection and recovery
   - [x] Fleet experiments: throughput vs fleet size, and the fleet report
-  - [ ] ROS 2 fleet manager with RViz
+  - [x] ROS 2 fleet manager with RViz
   - [ ] C++ planner core with Python bindings
 - [ ] Verification Platform with CI

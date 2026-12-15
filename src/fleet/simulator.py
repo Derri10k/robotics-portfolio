@@ -237,19 +237,23 @@ class FleetSimulator:
                 silent.append(robot)
         return silent
 
+    def break_robot(self, robot: Robot, repair_time: int) -> bool:
+        """Freeze a robot right now, as if a fault happened. Returns False if it can't break."""
+        if robot.state in (RobotState.STRANDED, RobotState.BROKEN):
+            return False
+        robot.state = RobotState.BROKEN  # frozen in place; its route and bookings stay as they were
+        self._repair_at[robot.robot_id] = self.tick + repair_time
+        self.broken_since[robot.robot_id] = self.tick
+        self._log(robot, f"BREAKDOWN at {robot.cell}")
+        return True
+
     def _inject_faults(self) -> None:
         while self._next_breakdown < len(self.breakdowns):
             fault = self.breakdowns[self._next_breakdown]
             if fault.tick > self.tick:
                 break
             self._next_breakdown += 1
-            robot = self.robots[fault.robot_id]
-            if robot.state in (RobotState.STRANDED, RobotState.BROKEN):
-                continue
-            robot.state = RobotState.BROKEN  # frozen in place; its route and bookings stay as they were
-            self._repair_at[robot.robot_id] = self.tick + fault.repair_time
-            self.broken_since[robot.robot_id] = self.tick
-            self._log(robot, f"BREAKDOWN at {robot.cell}")
+            self.break_robot(self.robots[fault.robot_id], fault.repair_time)
 
         for robot in self.robots:
             if robot.state == RobotState.BROKEN and self.tick >= self._repair_at[robot.robot_id]:

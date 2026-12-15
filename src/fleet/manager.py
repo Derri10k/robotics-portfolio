@@ -117,6 +117,13 @@ class FleetManager:
 
         self.sim.step()
 
+    def add_order(self, pick, drop) -> Job:
+        """Add a new order that arrives now (for live use, e.g. from ROS 2)."""
+        job = Job(len(self.orders), pick, drop, created=self.sim.tick)
+        self.orders.append(job)
+        self.jobs[job.job_id] = job
+        return job
+
     def _recover(self, broken) -> None:
         """Respond to a robot the watchdog reported as silent."""
         now = self.sim.tick
