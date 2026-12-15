@@ -68,13 +68,28 @@ class FleetSimulator:
 
     def can_accept(self, robot: Robot, goal: Cell) -> bool:
         """Does the battery policy allow this robot to drive to goal now?"""
-        if robot.state not in (RobotState.IDLE,):
+        return self.can_accept_trip(robot, [goal])
+
+    def can_accept_trip(self, robot: Robot, stops: list[Cell]) -> bool:
+        """Does the battery policy allow this robot to visit these stops in order?
+
+        Energy-aware: the whole trip, plus the drive from the last stop to a
+        charger, must leave at least the reserve in the battery.
+        """
+        if robot.state != RobotState.IDLE:
             return False
         if self.policy == "naive":
             return robot.battery >= self.charge_threshold
-        needed = energy_for(self.distance(robot.cell, goal))
-        needed += energy_for(self.distance(goal, self.nearest_charger(goal)))
-        return robot.battery - needed >= self.reserve
+        return robot.battery - self.trip_energy(robot.cell, stops) >= self.reserve
+
+    def trip_energy(self, start: Cell, stops: list[Cell]) -> float:
+        """Battery needed to visit the stops in order and then reach the nearest charger."""
+        moves, here = 0, start
+        for stop in stops:
+            moves += self.distance(here, stop)
+            here = stop
+        moves += self.distance(here, self.nearest_charger(here))
+        return energy_for(moves)
 
     def needs_charge(self, robot: Robot) -> bool:
         """Should this robot head for a charger now?
@@ -94,7 +109,10 @@ class FleetSimulator:
         return [
             r
             for r in self.robots
-            if r.state == RobotState.IDLE and not r.going_to_charge and r.battery >= self.charge_threshold
+            if r.state == RobotState.IDLE
+            and not r.going_to_charge
+            and r.job is None
+            and r.battery >= self.charge_threshold
         ]
 
     def stranded_robots(self) -> list[Robot]:
@@ -102,9 +120,9 @@ class FleetSimulator:
 
     # ----- commands -------------------------------------------------------------
 
-    def send(self, robot: Robot, goal: Cell) -> bool:
+    def send(self, robot: Robot, goal: Cell, check: bool = True) -> bool:
         """Plan a route to goal and start driving. Returns False if the policy says no."""
-        if not self.can_accept(robot, goal):
+        if check and not self.can_accept(robot, goal):
             return False
         robot.assign_route(astar(self.warehouse, robot.cell, goal).path)
         self._log(robot, f"heading to {goal}")
@@ -141,8 +159,8 @@ class FleetSimulator:
                 self._log(robot, message)
                 if message == "arrived" and not robot.going_to_charge:
                     self.errands_done += 1
-            if robot.state != RobotState.IDLE:
-                continue
+            if robot.state != RobotState.IDLE or robot.job is not None:
+                continue  # busy, or the job manager is in charge of this robot
             if robot.cell in self.warehouse.chargers and robot.battery < 100.0 and robot.going_to_charge:
                 robot.start_charging()
                 robot.going_to_charge = False

@@ -9,7 +9,7 @@ It's organised as three connected projects:
 | # | Project | Status |
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
-| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | In progress: map, path planning and battery-aware robot simulator done |
+| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | In progress: map, path planning, battery-aware simulator and job allocation done |
 | 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
@@ -149,6 +149,9 @@ A fleet of warehouse robots on a grid map: shelves, charging docks and drop-off 
 | `fleet/planner.py` | A* shortest-path search with a Manhattan heuristic, with Dijkstra as the baseline |
 | `fleet/robot.py` | One robot: position, route, state (idle, moving, charging, stranded) and a battery model |
 | `fleet/simulator.py` | Tick-based fleet simulator: one charger per robot, event log, and two battery policies |
+| `fleet/jobs.py` | Orders (pick at a shelf, deliver to a drop-off) arriving at random times, with timestamps for every stage |
+| `fleet/allocation.py` | Three ways to pair jobs with robots: first-free, greedy nearest, and optimal (Hungarian algorithm) |
+| `fleet/manager.py` | The fleet manager: queues orders, assigns robots, tracks each job to delivery, reports KPIs |
 
 ![Four robots doing errands and charging](docs/fleet_demo.gif)
 
@@ -161,11 +164,16 @@ python scripts/plot_warehouse.py         # docs/fleet_planner.png
 python experiments/planner_benchmark.py  # A* vs Dijkstra report
 python scripts/animate_fleet.py          # docs/fleet_demo.gif
 python experiments/battery_policy.py     # battery policy experiment
+python experiments/allocation.py         # task allocation experiment
 ```
 
 **Battery policy experiment:** when should a robot stop working and go to charge? A *naive* rule (work until the battery drops below a threshold) strands robots unless it keeps a large 25% margin. An *energy-aware* rule (only accept an errand if the robot can still reach a charger afterwards) never stranded a robot at any setting, and got more work done. See [results/battery_policy.md](results/battery_policy.md).
 
 ![Battery policy results](results/battery_policy.png)
+
+**Task allocation experiment:** which robot should take which order? At light load it barely matters. When the fleet is overloaded, optimal assignment (the Hungarian algorithm) delivers clearly more orders than first-free, because it wastes less driving to reach the shelves. It also shows the trade-off: pure distance-optimal assignment can leave far-away orders waiting a long time. See [results/allocation.md](results/allocation.md).
+
+![Task allocation results](results/allocation.png)
 
 ## Project layout
 
@@ -195,7 +203,7 @@ docs/                 images for this README
 - [ ] Fleet Management System
   - [x] Warehouse map and A* path planning
   - [x] Robot simulator with battery model
-  - [ ] Job queue and task allocation
+  - [x] Job queue and task allocation
   - [ ] Multi-robot conflict avoidance (space-time planning)
   - [ ] Failure detection and recovery
   - [ ] Fleet experiments: throughput vs fleet size

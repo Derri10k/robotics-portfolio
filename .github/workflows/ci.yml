@@ -40,6 +40,7 @@ jobs:
           python experiments/robustness.py
           python experiments/planner_benchmark.py
           python experiments/battery_policy.py
+          python experiments/allocation.py
           python experiments/build_report.py
       - name: Save experiment results
         if: matrix.python-version == '3.12'

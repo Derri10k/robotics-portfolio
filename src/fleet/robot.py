@@ -40,6 +40,7 @@ class Robot:
     route: list[Cell] = field(default_factory=list)  # cells still to visit, next one first
     distance: int = 0  # cells driven in total
     going_to_charge: bool = False
+    job: int | None = None  # id of the job this robot is working on, if any
 
     def assign_route(self, path: list[Cell], to_charger: bool = False) -> None:
         """Follow a path from the planner. path[0] must be the robot's current cell."""

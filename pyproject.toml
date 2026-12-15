@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "Motion control, fleet management and verification for simulated robots"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy", "matplotlib"]
+dependencies = ["numpy", "matplotlib", "scipy"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "ruff"]
