@@ -42,6 +42,7 @@ class FleetManager:
         self.jobs = {job.job_id: job for job in self.orders}
         self.warehouse_parking = set(self.sim.warehouse.parking)
         self.reassigned = 0
+        self.robot_seconds = {"working": 0, "charging": 0, "free": 0, "broken": 0}
         self.detection_delays: list[int] = []
 
     def step(self) -> None:
@@ -112,6 +113,7 @@ class FleetManager:
                     self.sim.send_to_charger(robot)
 
         self._send_idle_robots_to_parking()
+        self._count_robot_time()
 
         self.sim.step()
 
@@ -154,6 +156,18 @@ class FleetManager:
                     self.sim.reservations.reserve(robot.robot_id, path, now)
             robot.assign_route(path, to_charger=to_charger and len(path) > 1, homing=homing)
             self.sim._log(robot, f"re-planned around broken robot {broken.robot_id}")
+
+    def _count_robot_time(self) -> None:
+        """Tally what every robot spends each second on, for utilisation numbers."""
+        for robot in self.sim.robots:
+            if robot.state in (RobotState.BROKEN, RobotState.STRANDED):
+                self.robot_seconds["broken"] += 1
+            elif robot.job is not None:
+                self.robot_seconds["working"] += 1
+            elif robot.state == RobotState.CHARGING or robot.going_to_charge:
+                self.robot_seconds["charging"] += 1
+            else:
+                self.robot_seconds["free"] += 1
 
     def _choose_drop_off(self, robot, job: Job) -> None:
         """Deliver to the nearest drop-off station that no other robot is using or heading to."""
@@ -207,6 +221,7 @@ class FleetManager:
             "backlog": len(self.queue),
             "oldest_waiting": max((self.sim.tick - j.created for j in self.queue), default=0),
             "collisions": self.sim.conflicts,
+            "utilisation": self.robot_seconds["working"] / max(1, sum(self.robot_seconds.values())),
             "breakdowns": sum(1 for e in self.sim.events if e.text.startswith("BREAKDOWN")),
             "reassigned": self.reassigned,
             "mean_detection": statistics.mean(self.detection_delays) if self.detection_delays else 0.0,

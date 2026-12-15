@@ -39,6 +39,12 @@ DEFAULT_LAYOUT = """
 """
 
 
+# The same warehouse with two extra drop-off stations (bottom-left corner and top middle).
+FOUR_DROP_OFF_LAYOUT = DEFAULT_LAYOUT.replace("#C.C.C................D#", "#C.C.C......D.........D#").replace(
+    "#.....................D#", "#D....................D#"
+)
+
+
 @dataclass
 class Warehouse:
     """A rectangular grid of cells with named special locations."""
@@ -106,6 +112,11 @@ class Warehouse:
             if {(r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)} & shelves:
                 points.append(cell)
         return points
+
+
+def four_drop_off_warehouse() -> Warehouse:
+    """The default warehouse with 4 drop-off stations instead of 2."""
+    return Warehouse.from_layout(FOUR_DROP_OFF_LAYOUT)
 
 
 def default_warehouse() -> Warehouse:

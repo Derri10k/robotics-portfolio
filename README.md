@@ -9,12 +9,14 @@ It's organised as three connected projects:
 | # | Project | Status |
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
-| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | In progress: map, path planning, battery-aware simulator, job allocation, traffic control and failure recovery done |
+| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete in simulation: see the [fleet report](docs/FLEET_REPORT.md). ROS 2 and C++ parts in progress |
 | 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
 > **Lab report:** [docs/LAB_REPORT.md](docs/LAB_REPORT.md) covers the methods, every measured result, a discussion and the limitations, all in one place.
+>
+> **Fleet report:** [docs/FLEET_REPORT.md](docs/FLEET_REPORT.md) does the same for the Fleet Management System: architecture, simulation model, six experiments, discussion and limitations.
 
 ## Demo
 
@@ -170,6 +172,8 @@ python experiments/allocation.py         # task allocation experiment
 python experiments/traffic.py            # traffic control experiment
 python scripts/animate_traffic.py        # docs/fleet_traffic.gif
 python experiments/failures.py           # breakdown and recovery experiment
+python experiments/fleet_sizing.py       # fleet sizing experiment (about 3 minutes)
+python experiments/build_fleet_report.py # docs/FLEET_REPORT.md from all fleet results
 ```
 
 **Battery policy experiment:** when should a robot stop working and go to charge? A *naive* rule (work until the battery drops below a threshold) strands robots unless it keeps a large 25% margin. An *energy-aware* rule (only accept an errand if the robot can still reach a charger afterwards) never stranded a robot at any setting, and got more work done. See [results/battery_policy.md](results/battery_policy.md).
@@ -189,6 +193,10 @@ python experiments/failures.py           # breakdown and recovery experiment
 **Breakdown and recovery experiment:** robots break down at random and freeze where they stand. Every robot sends a heartbeat once a second, and a watchdog reports any robot that goes silent. The manager then recovers: it replaces the broken robot's stale route bookings, re-plans every robot that was about to drive through it, and hands its order to another robot. Without recovery, breakdowns cause regular collisions. With it, almost none are left, and the ones that remain happen in the second before anything could notice, which is the gap a robot's own safety sensors cover. See [results/failures.md](results/failures.md).
 
 ![Breakdown and recovery results](results/failures.png)
+
+**Fleet sizing experiment:** how many robots does the warehouse need? Under heavy demand, throughput stops growing early with 2 drop-off stations, because robots queue to hand over their items. Too many robots even cause gridlock. With 4 stations the same floor delivers far more. Fixing the bottleneck beats buying robots. See [results/fleet_sizing.md](results/fleet_sizing.md).
+
+![Fleet sizing results](results/fleet_sizing.png)
 
 ## Project layout
 
@@ -221,7 +229,7 @@ docs/                 images for this README
   - [x] Job queue and task allocation
   - [x] Multi-robot conflict avoidance (space-time planning)
   - [x] Failure detection and recovery
-  - [ ] Fleet experiments: throughput vs fleet size
+  - [x] Fleet experiments: throughput vs fleet size, and the fleet report
   - [ ] ROS 2 fleet manager with RViz
   - [ ] C++ planner core with Python bindings
 - [ ] Verification Platform with CI
