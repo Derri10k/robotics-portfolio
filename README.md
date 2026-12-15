@@ -3,7 +3,7 @@
 [![CI](https://github.com/Derri10k/robotics-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/Derri10k/robotics-portfolio/actions/workflows/ci.yml)
 [![Gazebo simulation](https://github.com/Derri10k/robotics-portfolio/actions/workflows/gazebo-sim.yml/badge.svg)](https://github.com/Derri10k/robotics-portfolio/actions/workflows/gazebo-sim.yml)
 
-A simulated robotics software stack, built from first principles in Python (with C++ and ROS 2 to come).
+A simulated robotics software stack, built from first principles in Python and C++, with ROS 2, ros2_control and Gazebo.
 It's organised as three connected projects:
 
 | # | Project | Status |
@@ -69,6 +69,23 @@ python3 ros/six_dof/send_trajectory.py          # terminal 2
 
 Results: [results/gazebo_tracking.md](results/gazebo_tracking.md). A second CI workflow runs this whole simulation headless on every push.
 
+### Custom C++ ros2_control controller
+
+`ros/rmcl_controllers` is a ros2_control controller plugin written in C++17. It follows a joint trajectory by commanding motor **torques**, with one PID loop per joint running at 1 kHz. That means it has to hold the arm up against gravity by itself, with no position control from Gazebo to lean on.
+
+- Real-time safe design: trajectories arrive through a `RealtimeBuffer`, state goes out through a `RealtimePublisher`, and nothing in the 1 kHz loop allocates memory.
+- Cubic Hermite interpolation between waypoints, so the reference is continuous in both position and velocity.
+- Anti-windup, integral clamping, torque limits, and zero torque on bad sensor data or on deactivation.
+- The PID maths and the trajectory sampler are pure C++ with **gtest unit tests**, which CI builds and runs.
+
+```bash
+colcon build --base-paths ros && source install/setup.bash
+ros2 launch ros/six_dof/gazebo.launch.py controller:=pid     # terminal 1
+python3 ros/six_dof/send_trajectory.py --controller pid      # terminal 2
+```
+
+Results: [standard position controller](results/gazebo_tracking.md) compared with [our C++ torque controller](results/gazebo_tracking_pid_controller.md), on the same pick-and-place routine.
+
 ## Run it yourself
 
 ```bash
@@ -104,7 +121,7 @@ docs/                 images for this README
 - [x] Evaluation metrics and a tuning experiment
 - [x] 6-DOF arm with numerical IK
 - [x] ROS 2 wrapper with RViz visualisation (`ros2 launch ros/arm.launch.py`)
-- [ ] C++ controller node
+- [x] C++ ros2_control controller (PID torque control)
 - [x] Gazebo simulation with ros2_control
 - [ ] Fleet Management System
 - [ ] Verification Platform with CI

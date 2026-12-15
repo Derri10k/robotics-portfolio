@@ -61,3 +61,26 @@ jobs:
           timeout 10 ros2 run tf2_ros tf2_echo base_link tool > tf.txt 2>&1 || true
           cat tf.txt
           grep -q "Translation: \[0.500, 1.200" tf.txt
+
+  cpp:
+    name: C++ controller build and unit tests
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          apt-get update
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths ros --ignore-src -y --rosdistro jazzy
+      - name: Build
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths ros --cmake-args -DBUILD_TESTING=ON
+      - name: Test
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon test --base-paths ros --event-handlers console_direct+
+          colcon test-result --verbose

@@ -5,6 +5,11 @@ the Python maths uses guarantees that Gazebo, RViz and our IK all agree on
 the robot's shape (a test checks this).
 
     python ros/six_dof/generate_urdf.py      -> writes ros/six_dof/six_dof_arm.urdf
+                                                 and ros/six_dof/six_dof_arm_effort.urdf
+
+Two versions are generated:
+  six_dof_arm.urdf         joints take POSITION commands (used by the standard trajectory controller)
+  six_dof_arm_effort.urdf  joints take EFFORT (torque) commands (used by our C++ PID controller)
 
 The file contains three things:
   1. links and joints (shape, mass and how the joints move)
@@ -64,7 +69,7 @@ def link_xml(name: str, d: float, a: float, radius: float, mass: float, colour: 
     return "\n".join(out)
 
 
-def generate(arm: SerialArm) -> str:
+def generate(arm: SerialArm, command_interface: str = "position") -> str:
     n = arm.num_joints
     parts = [
         '<?xml version="1.0"?>',
@@ -116,7 +121,7 @@ def generate(arm: SerialArm) -> str:
     for i in range(1, n + 1):
         parts += [
             f'    <joint name="joint{i}">',
-            '      <command_interface name="position"/>',
+            f'      <command_interface name="{command_interface}"/>',
             f'      <state_interface name="position"><param name="initial_value">{f(HOME[i - 1])}</param></state_interface>',
             '      <state_interface name="velocity"/>',
             "    </joint>",
@@ -135,7 +140,10 @@ def generate(arm: SerialArm) -> str:
     return "\n".join(parts) + "\n"
 
 
+OUTPUTS = {"position": "six_dof_arm.urdf", "effort": "six_dof_arm_effort.urdf"}
+
 if __name__ == "__main__":
-    out = Path(__file__).resolve().parent / "six_dof_arm.urdf"
-    out.write_text(generate(six_dof_arm()))
-    print(f"Wrote {out}")
+    for interface, filename in OUTPUTS.items():
+        out = Path(__file__).resolve().parent / filename
+        out.write_text(generate(six_dof_arm(), interface))
+        print(f"Wrote {out}")

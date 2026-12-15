@@ -72,7 +72,14 @@ def test_ros2_control_lists_all_six_joints(urdf_root):
     assert names == [f"joint{i}" for i in range(1, 7)]
 
 
-def test_committed_urdf_is_up_to_date():
+@pytest.mark.parametrize("interface", ["position", "effort"])
+def test_committed_urdf_is_up_to_date(interface):
     """If this fails, run: python ros/six_dof/generate_urdf.py"""
-    committed = (ROOT / "ros/six_dof/six_dof_arm.urdf").read_text()
-    assert committed == generate_urdf.generate(six_dof_arm())
+    committed = (ROOT / "ros/six_dof" / generate_urdf.OUTPUTS[interface]).read_text()
+    assert committed == generate_urdf.generate(six_dof_arm(), interface)
+
+
+def test_effort_urdf_commands_torque():
+    root = ET.fromstring(generate_urdf.generate(six_dof_arm(), "effort"))
+    commands = {c.get("name") for c in root.findall("ros2_control/joint/command_interface")}
+    assert commands == {"effort"}

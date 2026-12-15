@@ -1,0 +1,9 @@
+<library path="pid_effort_controller">
+  <class name="rmcl_controllers/PidEffortController"
+         type="rmcl_controllers::PidEffortController"
+         base_class_type="controller_interface::ControllerInterface">
+    <description>
+      Follows a joint trajectory by computing motor torques (effort) with a PID controller per joint.
+    </description>
+  </class>
+</library>
