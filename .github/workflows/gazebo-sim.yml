@@ -26,7 +26,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y \
             ros-jazzy-ros-gz-sim ros-jazzy-ros-gz-bridge \
             ros-jazzy-gz-ros2-control ros-jazzy-ros2-controllers \
-            python3-matplotlib
+            ros-jazzy-ros2controlcli python3-matplotlib
           rosdep update --rosdistro jazzy
           rosdep install --from-paths ros --ignore-src -y --rosdistro jazzy
       - name: Build our C++ controller
