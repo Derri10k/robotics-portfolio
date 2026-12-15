@@ -1,6 +1,7 @@
 # Robotics Software Portfolio
 
 [![CI](https://github.com/Derri10k/robotics-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/Derri10k/robotics-portfolio/actions/workflows/ci.yml)
+[![Gazebo simulation](https://github.com/Derri10k/robotics-portfolio/actions/workflows/gazebo-sim.yml/badge.svg)](https://github.com/Derri10k/robotics-portfolio/actions/workflows/gazebo-sim.yml)
 
 A simulated robotics software stack, built from first principles in Python (with C++ and ROS 2 to come).
 It's organised as three connected projects:
@@ -55,6 +56,19 @@ A 6-joint arm with the dimensions of a common industrial cobot (about 0.85 m rea
 
 IK benchmark: see [results/ik_benchmark.md](results/ik_benchmark.md) for the success rate and solve times on random poses, from both a cold start and a warm start.
 
+### Gazebo physics with ros2_control
+
+The 6-DOF arm runs in Gazebo Harmonic, with gravity, link masses and joint friction, driven by the standard ROS 2 `ros2_control` stack (`joint_trajectory_controller`). The URDF is generated from the same DH table that the Python maths uses, and a test proves that the two agree.
+
+A pick-and-place routine is planned with our numerical IK and quintic trajectories, sent as a standard `FollowJointTrajectory` action, and its tracking error is recorded from the controller.
+
+```bash
+ros2 launch ros/six_dof/gazebo.launch.py        # terminal 1
+python3 ros/six_dof/send_trajectory.py          # terminal 2
+```
+
+Results: [results/gazebo_tracking.md](results/gazebo_tracking.md). A second CI workflow runs this whole simulation headless on every push.
+
 ## Run it yourself
 
 ```bash
@@ -91,6 +105,6 @@ docs/                 images for this README
 - [x] 6-DOF arm with numerical IK
 - [x] ROS 2 wrapper with RViz visualisation (`ros2 launch ros/arm.launch.py`)
 - [ ] C++ controller node
-- [ ] Gazebo simulation
+- [x] Gazebo simulation with ros2_control
 - [ ] Fleet Management System
 - [ ] Verification Platform with CI

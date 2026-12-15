@@ -1,0 +1,43 @@
+# Runs the full Gazebo + ros2_control pick-and-place on every push (no window, "headless")
+# and saves the tracking-error report as a downloadable artifact.
+name: Gazebo simulation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  gazebo:
+    name: Pick-and-place in Gazebo
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Gazebo and ros2_control
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            ros-jazzy-ros-gz-sim ros-jazzy-ros-gz-bridge \
+            ros-jazzy-gz-ros2-control ros-jazzy-ros2-controllers \
+            python3-matplotlib
+      - name: Run the simulation and the pick-and-place task
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          ros2 launch ros/six_dof/gazebo.launch.py gui:=false > launch.log 2>&1 &
+          sleep 40
+          ros2 control list_controllers
+          timeout 180 python3 ros/six_dof/send_trajectory.py | tee run.txt
+          grep -q "Trajectory finished: SUCCESS" run.txt
+      - name: Show the launch log if something failed
+        if: failure()
+        run: tail -100 launch.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gazebo-tracking
+          path: |
+            results/gazebo_tracking.*
+            launch.log
