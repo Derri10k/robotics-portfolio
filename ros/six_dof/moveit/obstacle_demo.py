@@ -46,12 +46,17 @@ ERROR_NAMES = {
     -7: "invalid goal constraints",
     -10: "start state in collision",
     -12: "goal in collision",
+    99999: "execution failed (the controller aborted the motion)",
 }
 HOME = np.array([0.0, -np.pi / 2, np.pi / 2, -np.pi / 2, -np.pi / 2, 0.0])
 
 # The wall: centre (x, y, z) and size (x, y, z) in metres.
 WALL_CENTRE = (-0.45, 0.13, 0.20)
 WALL_SIZE = (0.40, 0.06, 0.40)
+# MoveIt plans around a slightly bigger wall than the real one, so the arm keeps a safety
+# gap even if it lags a little behind the plan (standard practice: "inflated" obstacles).
+SAFETY_MARGIN = 0.05
+ATTEMPTS = 3
 
 
 def tool_down_pose(x, y, z):
@@ -121,6 +126,11 @@ class ObstacleDemo(Node):
         if all(j in positions for j in JOINTS):
             self.current = np.array([positions[j] for j in JOINTS])
 
+    def spin_for(self, seconds: float):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            rclpy.spin_once(self, timeout_sec=0.05)
+
     def wait_ready(self):
         self.get_logger().info("Waiting for MoveIt...")
         for client in (self.apply_scene, self.check_state):
@@ -141,7 +151,8 @@ class ObstacleDemo(Node):
         wall = CollisionObject()
         wall.header.frame_id = "world"
         wall.id = "wall"
-        wall.primitives = [SolidPrimitive(type=SolidPrimitive.BOX, dimensions=list(WALL_SIZE))]
+        inflated = [d + 2 * SAFETY_MARGIN for d in WALL_SIZE]
+        wall.primitives = [SolidPrimitive(type=SolidPrimitive.BOX, dimensions=inflated)]
         pose = Pose()
         pose.position.x, pose.position.y, pose.position.z = WALL_CENTRE
         pose.orientation.w = 1.0
@@ -243,13 +254,21 @@ def main():
 
         rows = []
         for name, q_goal in targets:
-            start = time.monotonic()
-            result = node.plan(q_goal)
-            plan_time = time.monotonic() - start
-            code = result.error_code.val
-            if code == 1:
-                code = node.move(result.planned_trajectory)
-            ok = code == 1
+            # Plan and execute; if execution fails, re-plan from wherever the arm actually is and try again.
+            for attempt in range(1, ATTEMPTS + 1):
+                start = time.monotonic()
+                result = node.plan(q_goal)
+                plan_time = time.monotonic() - start
+                code = result.error_code.val
+                if code == 1:
+                    code = node.move(result.planned_trajectory)
+                ok = code == 1
+                if ok or attempt == ATTEMPTS:
+                    break
+                print(
+                    f"  {name:12s} attempt {attempt} failed ({ERROR_NAMES.get(code, code)}), re-planning..."
+                )
+                node.spin_for(1.0)
             points = result.planned_trajectory.joint_trajectory.points
             duration = (
                 points[-1].time_from_start.sec + points[-1].time_from_start.nanosec * 1e-9 if points else 0.0
@@ -270,7 +289,8 @@ def main():
         lines = [
             "# MoveIt 2 Obstacle Demo",
             "",
-            f"A {WALL_SIZE[0]:.2f} x {WALL_SIZE[1]:.2f} x {WALL_SIZE[2]:.2f} m wall stands between the pick and place spots.",
+            f"A {WALL_SIZE[0]:.2f} x {WALL_SIZE[1]:.2f} x {WALL_SIZE[2]:.2f} m wall stands between the pick and place spots "
+            f"(planned around with a {SAFETY_MARGIN * 100:.0f} cm safety margin).",
             "Joint targets come from our numerical IK; MoveIt (OMPL) plans collision-free paths and",
             "ros2_control executes them in Gazebo.",
             "",
