@@ -9,7 +9,7 @@ It's organised as three connected projects:
 | # | Project | Status |
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
-| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete in simulation and live in ROS 2 with RViz: see the [fleet report](docs/FLEET_REPORT.md). C++ planner core in progress |
+| 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
 | 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
@@ -210,7 +210,20 @@ ros2 topic echo /fleet/status                                            # live 
 ros2 launch ros/fleet/fleet.launch.py robots:=8 drop_offs:=4 speed:=8.0  # bigger fleet, faster
 ```
 
+![The live fleet in RViz](docs/fleet_rviz.png)
+
 Robot colours in RViz: blue = driving, orange with a yellow box = carrying an item, green = charging, red = broken, grey = idle. The line in front of each robot is its booked route.
+
+### C++ planner core
+
+The route planners (grid A*, the reservation table and space-time A*) are also written in C++17 and called from Python through pybind11 bindings. The C++ version gives exactly the same answers as the Python one, which tests check route by route and across a whole simulation, so any experiment can switch with `backend="cpp"`. It has its own C++ unit tests (ctest), and CI builds and tests it on every push. See [results/cpp_benchmark.md](results/cpp_benchmark.md) for the speed-up.
+
+```bash
+cmake -S cpp/fleet_core -B build/fleet_core -Dpybind11_DIR=$(python -m pybind11 --cmakedir) -DPython_EXECUTABLE=$(which python)
+cmake --build build/fleet_core -j          # writes src/fleet/fleet_core*.so
+ctest --test-dir build/fleet_core          # C++ unit tests
+python experiments/cpp_benchmark.py        # C++ vs Python
+```
 
 ## Project layout
 
@@ -237,7 +250,7 @@ docs/                 images for this README
 - [x] MoveIt 2 obstacle-aware planning
 - [x] Safety layer: limits, command validation, safe-stop, fault injection
 - [x] Lab report with robustness experiment
-- [ ] Fleet Management System
+- [x] Fleet Management System
   - [x] Warehouse map and A* path planning
   - [x] Robot simulator with battery model
   - [x] Job queue and task allocation
@@ -245,5 +258,5 @@ docs/                 images for this README
   - [x] Failure detection and recovery
   - [x] Fleet experiments: throughput vs fleet size, and the fleet report
   - [x] ROS 2 fleet manager with RViz
-  - [ ] C++ planner core with Python bindings
+  - [x] C++ planner core with Python bindings
 - [ ] Verification Platform with CI

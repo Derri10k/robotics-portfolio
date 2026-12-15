@@ -32,6 +32,12 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: pip install -e ".[dev]"
+      - name: Build and test the C++ planner core
+        run: |
+          cmake -S cpp/fleet_core -B build/fleet_core -DCMAKE_BUILD_TYPE=Release \
+            -Dpybind11_DIR=$(python -m pybind11 --cmakedir) -DPython_EXECUTABLE=$(which python)
+          cmake --build build/fleet_core -j
+          ctest --test-dir build/fleet_core --output-on-failure
       - run: python -m pytest --cov-report=xml
       - name: Run the experiments
         run: |
@@ -44,6 +50,7 @@ jobs:
           python experiments/traffic.py
           python experiments/failures.py
           python experiments/fleet_sizing.py
+          python experiments/cpp_benchmark.py
           python experiments/build_fleet_report.py
           python experiments/build_report.py
       - name: Save experiment results

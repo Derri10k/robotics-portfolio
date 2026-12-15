@@ -32,6 +32,7 @@ from fleet.traffic import ReservationTable, count_conflicts, space_time_astar
 from fleet.warehouse import Cell, Warehouse
 
 POLICIES = ("naive", "energy-aware")
+BACKENDS = ("python", "cpp")
 TRAFFIC_MODES = ("none", "reserve")
 SHARE_LEVEL = 80.0  # a charging robot above this gives up its charger to a robot that needs it
 
@@ -51,6 +52,7 @@ class FleetSimulator:
     charge_threshold: float = 25.0  # head for a charger below this battery level (%)
     reserve: float = 5.0  # energy-aware policy: battery that must be left on arrival at a charger
     traffic: str = "none"
+    backend: str = "python"  # "cpp" uses the C++ planner core (identical results, much faster)
     tick: int = 0
     errands_done: int = 0
     conflicts: int = 0  # collisions seen (only possible with traffic="none", or after a breakdown)
@@ -66,7 +68,18 @@ class FleetSimulator:
         if self.traffic not in TRAFFIC_MODES:
             raise ValueError(f"traffic must be one of {TRAFFIC_MODES}")
         self._dist_cache: dict[tuple[Cell, Cell], int] = {}
-        self.reservations = ReservationTable()
+        if self.backend not in BACKENDS:
+            raise ValueError(f"backend must be one of {BACKENDS}")
+        if self.backend == "cpp":
+            from fleet import fleet_core  # built from cpp/fleet_core; see the README
+
+            w = self.warehouse
+            free = [1 if w.is_free((r, c)) else 0 for r in range(w.rows) for c in range(w.cols)]
+            self._core = fleet_core
+            self._grid = fleet_core.Grid(w.rows, w.cols, free)
+            self.reservations = fleet_core.ReservationTable()
+        else:
+            self.reservations = ReservationTable()
         self._next_breakdown = 0
         self._repair_at: dict[int, int] = {}
         self.broken_since: dict[int, int] = {}
@@ -163,10 +176,14 @@ class FleetSimulator:
         """A route for this robot, using the traffic mode. None if no safe route exists right now."""
         if self.traffic == "none":
             return astar(self.warehouse, robot.cell, goal).path
-        args = (self.warehouse, self.reservations, robot.robot_id, robot.cell, goal, self.tick)
         # First look for a route that waits rather than detours (saves battery);
         # if a parked robot blocks every short route, accept a longer detour.
-        path = space_time_astar(*args) or space_time_astar(*args, max_detour=None)
+        if self.backend == "cpp":
+            args = (self._grid, self.reservations, robot.robot_id, robot.cell, goal, self.tick)
+            path = self._core.space_time_astar(*args) or self._core.space_time_astar(*args, max_detour=-1)
+        else:
+            args = (self.warehouse, self.reservations, robot.robot_id, robot.cell, goal, self.tick)
+            path = space_time_astar(*args) or space_time_astar(*args, max_detour=None)
         if path is None:
             self.failed_plans += 1
             return None

@@ -167,6 +167,7 @@ class FleetNode(Node):
             label = self.marker(
                 "labels", i, Marker.TEXT_VIEW_FACING, robot.cell, (0.5, 0.5, 0.45), (1, 1, 1), z=1.0
             )
+            label.pose.position.y += 0.7  # just above the robot, so the text doesn't hide it
             label.text = f"R{i} {robot.battery:.0f}%"
             markers.markers.append(label)
 

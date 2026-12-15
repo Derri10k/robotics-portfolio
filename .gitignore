@@ -11,3 +11,4 @@ build/
 install/
 log/
 !docs/*.png
+src/fleet/*.so

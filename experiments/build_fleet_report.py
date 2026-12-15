@@ -90,6 +90,7 @@ python experiments/allocation.py
 python experiments/traffic.py
 python experiments/failures.py
 python experiments/fleet_sizing.py
+python experiments/cpp_benchmark.py         # needs the C++ core built (see the README)
 python experiments/build_fleet_report.py   # this report
 ```"""
 
@@ -103,6 +104,7 @@ def main():
     fault_before = find("failures.md", r"cause about (\d+) collisions")
     fault_after = find("failures.md", r"drops to ([\d.]+) an hour")
     stations = find("fleet_sizing.md", r"(\d+)% more\. Fixing")
+    cpp = find("cpp_benchmark.md", r"run (\d+)x \(space-time")
     summary = [
         f"- **Path planning:** A* searched {astar}% fewer cells than Dijkstra for the same shortest paths.",
         f"- **Battery:** the energy-aware policy never stranded a robot and did {battery}% more work "
@@ -115,6 +117,7 @@ def main():
         f"to {fault_after} an hour.",
         f"- **Sizing:** doubling the drop-off stations raised throughput by {stations}%; with 2 stations, "
         "too many robots cause gridlock.",
+        f"- **C++ core:** the C++ port of the route planner runs {cpp}x faster with identical answers.",
     ]
     sections = [
         ("Path planning: A* vs Dijkstra", "planner_benchmark.md"),
@@ -123,6 +126,7 @@ def main():
         ("Traffic control", "traffic.md"),
         ("Breakdowns and recovery", "failures.md"),
         ("Fleet sizing and layout", "fleet_sizing.md"),
+        ("C++ planner core", "cpp_benchmark.md"),
     ]
     parts = [
         "# Fleet Management System: Technical Report",

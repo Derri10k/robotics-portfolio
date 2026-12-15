@@ -16,6 +16,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+from fleet import cpp_available
 from fleet.jobs import generate_orders
 from fleet.manager import FleetManager
 from fleet.simulator import FleetSimulator, make_fleet
@@ -28,12 +29,15 @@ DEMAND = 600
 TICKS = 3600
 SEEDS = range(4)
 KEYS = ["per_hour", "utilisation", "collisions", "stranded"]
+BACKEND = "cpp" if cpp_available() else "python"  # same results, C++ is much faster here
 
 
 def evaluate(w, robots):
     reports = []
     for seed in SEEDS:
-        sim = FleetSimulator(w, make_fleet(w, robots), charge_threshold=15, traffic="reserve", reserve=15)
+        sim = FleetSimulator(
+            w, make_fleet(w, robots), charge_threshold=15, traffic="reserve", reserve=15, backend=BACKEND
+        )
         manager = FleetManager(sim, generate_orders(w, DEMAND, TICKS, seed=seed), "optimal")
         manager.run(TICKS)
         reports.append(manager.report())
