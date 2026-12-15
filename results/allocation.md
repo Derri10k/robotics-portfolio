@@ -8,22 +8,22 @@
 
 | Orders/hour | Strategy | Delivered/hour | Mean wait (s) | 95th pct wait (s) | Empty moves per job | Backlog | Oldest waiting (s) | Stranded |
 |---|---|---|---|---|---|---|---|---|
-| 100 | first-free | 100 | 7 | 44 | 14.3 | 0 | 0 | 0 |
-| 100 | greedy | 100 | 4 | 26 | 12.3 | 0 | 0 | 0 |
-| 100 | optimal | 100 | 5 | 29 | 12.2 | 0 | 0 | 0 |
-| 200 | first-free | 194 | 22 | 71 | 14.2 | 2 | 26 | 0 |
-| 200 | greedy | 195 | 20 | 72 | 13.4 | 2 | 29 | 0 |
-| 200 | optimal | 195 | 16 | 69 | 12.7 | 1 | 39 | 0 |
-| 300 | first-free | 256 | 248 | 472 | 13.5 | 40 | 474 | 0 |
-| 300 | greedy | 255 | 257 | 487 | 13.6 | 41 | 486 | 0 |
-| 300 | optimal | 276 | 98 | 485 | 10.6 | 20 | 1837 | 0 |
-| 400 | first-free | 264 | 580 | 1142 | 13.2 | 127 | 1239 | 0 |
-| 400 | greedy | 265 | 578 | 1147 | 13.1 | 127 | 1245 | 0 |
-| 400 | optimal | 306 | 141 | 626 | 9.1 | 85 | 3338 | 0 |
+| 100 | first-free | 100 | 6 | 34 | 13.4 | 0 | 0 | 0 |
+| 100 | greedy | 100 | 6 | 33 | 12.2 | 0 | 0 | 0 |
+| 100 | optimal | 100 | 6 | 33 | 11.7 | 0 | 4 | 0 |
+| 200 | first-free | 195 | 26 | 89 | 13.7 | 1 | 16 | 0 |
+| 200 | greedy | 194 | 24 | 83 | 13.2 | 1 | 17 | 0 |
+| 200 | optimal | 195 | 18 | 71 | 11.4 | 1 | 35 | 0 |
+| 300 | first-free | 244 | 315 | 599 | 13.5 | 52 | 630 | 0 |
+| 300 | greedy | 247 | 313 | 578 | 13.1 | 50 | 609 | 0 |
+| 300 | optimal | 271 | 105 | 480 | 9.9 | 26 | 1939 | 0 |
+| 400 | first-free | 249 | 642 | 1250 | 13.1 | 141 | 1335 | 0 |
+| 400 | greedy | 252 | 634 | 1249 | 12.9 | 138 | 1320 | 0 |
+| 400 | optimal | 297 | 143 | 680 | 8.6 | 94 | 3397 | 0 |
 
 ## Findings
 
 - At light load every strategy keeps up, so the choice barely matters.
-- At 400 orders/hour the fleet is overloaded. Optimal allocation delivered 16% more orders than first-free (306 vs 264 per hour), because it drove 31% fewer empty cells per job.
+- At 400 orders/hour the fleet is overloaded. Optimal allocation delivered 19% more orders than first-free (297 vs 249 per hour), because it drove 34% fewer empty cells per job.
 - Trade-off: optimal only minimises distance, so an order at a far shelf can keep losing to nearer ones. The 95th-percentile wait and the oldest waiting order show this. A production system would add an age bonus to the cost so no order waits forever.
 - No robot was stranded in any run: every assignment passes the energy-aware battery check.

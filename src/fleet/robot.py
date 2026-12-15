@@ -41,8 +41,9 @@ class Robot:
     distance: int = 0  # cells driven in total
     going_to_charge: bool = False
     job: int | None = None  # id of the job this robot is working on, if any
+    homing: bool = False  # driving to a parking spot; can be given a job on the way
 
-    def assign_route(self, path: list[Cell], to_charger: bool = False) -> None:
+    def assign_route(self, path: list[Cell], to_charger: bool = False, homing: bool = False) -> None:
         """Follow a path from the planner. path[0] must be the robot's current cell."""
         if self.state == RobotState.STRANDED:
             raise RuntimeError(f"robot {self.robot_id} is stranded and cannot move")
@@ -50,6 +51,7 @@ class Robot:
             raise ValueError("a route must start at the robot's current cell")
         self.route = list(path[1:])
         self.going_to_charge = to_charger
+        self.homing = homing
         self.state = RobotState.MOVING if self.route else RobotState.IDLE
 
     def start_charging(self) -> None:
@@ -68,13 +70,19 @@ class Robot:
             return None
 
         if self.state == RobotState.MOVING:
-            if self.battery < MOVE_COST:
-                return self._strand()
-            self.cell = self.route.pop(0)
-            self.battery -= MOVE_COST
-            self.distance += 1
+            nxt = self.route.pop(0)
+            if nxt == self.cell:  # a planned wait: let another robot pass
+                self.battery = max(0.0, self.battery - IDLE_COST)
+            else:
+                if self.battery < MOVE_COST:
+                    self.route.insert(0, nxt)
+                    return self._strand()
+                self.cell = nxt
+                self.battery -= MOVE_COST
+                self.distance += 1
             if not self.route:
                 self.state = RobotState.IDLE
+                self.homing = False
                 return "arrived"
             return None
 

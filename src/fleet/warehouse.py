@@ -7,6 +7,7 @@ character per cell, so a layout is easy to read and to change:
     .   open floor
     C   charging dock
     D   drop-off station (where finished orders are delivered)
+    P   parking spot (where idle robots wait, out of everyone's way)
 
 Shelves are blocked cells. A robot picks from a shelf by parking on an open
 cell next to it, called a pick point.
@@ -19,20 +20,20 @@ from dataclasses import dataclass, field
 Cell = tuple[int, int]  # (row, col)
 
 BLOCKED = "#"
-PASSABLE = {".", "C", "D"}
+PASSABLE = {".", "C", "D", "P"}
 
 DEFAULT_LAYOUT = """
 ########################
 #C.C.C................D#
 #......................#
-#..###.###.###.###.###.#
-#..###.###.###.###.###.#
-#......................#
-#..###.###.###.###.###.#
-#..###.###.###.###.###.#
-#......................#
-#..###.###.###.###.###.#
-#..###.###.###.###.###.#
+#P.###.###.###.###.###.#
+#P.###.###.###.###.###.#
+#P.....................#
+#P.###.###.###.###.###.#
+#P.###.###.###.###.###.#
+#P.....................#
+#P.###.###.###.###.###.#
+#P.###.###.###.###.###.#
 #.....................D#
 ########################
 """
@@ -45,6 +46,7 @@ class Warehouse:
     grid: list[str]
     chargers: list[Cell] = field(default_factory=list)
     drop_offs: list[Cell] = field(default_factory=list)
+    parking: list[Cell] = field(default_factory=list)
 
     @classmethod
     def from_layout(cls, text: str) -> Warehouse:
@@ -59,7 +61,8 @@ class Warehouse:
                     raise ValueError(f"unknown map character {ch!r} at row {r}, col {c}")
         chargers = [(r, c) for r, line in enumerate(rows) for c, ch in enumerate(line) if ch == "C"]
         drops = [(r, c) for r, line in enumerate(rows) for c, ch in enumerate(line) if ch == "D"]
-        return cls(grid=rows, chargers=chargers, drop_offs=drops)
+        parking = [(r, c) for r, line in enumerate(rows) for c, ch in enumerate(line) if ch == "P"]
+        return cls(grid=rows, chargers=chargers, drop_offs=drops, parking=parking)
 
     @property
     def rows(self) -> int:
@@ -106,5 +109,5 @@ class Warehouse:
 
 
 def default_warehouse() -> Warehouse:
-    """A 13 x 24 warehouse with 15 shelf blocks, 3 chargers and 2 drop-off stations."""
+    """A 13 x 24 warehouse with 15 shelf blocks, 3 chargers, 2 drop-off stations and 8 parking spots."""
     return Warehouse.from_layout(DEFAULT_LAYOUT)

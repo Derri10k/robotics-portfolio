@@ -6,7 +6,9 @@ Every tick it:
        reached the drop-off -> hand over (DROP_TIME) -> job done, robot free
     3. asks the allocation strategy to pair waiting jobs with free robots,
        and sends a free robot to charge if its battery is too low for any waiting job
-    4. advances the simulator by one tick
+    4. sends robots with nothing to do to a parking spot, so they don't block
+       chargers, drop-offs or shelves
+    5. advances the simulator by one tick
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass, field
 
-from fleet.allocation import ALLOCATORS
+from fleet.allocation import ALLOCATORS, allowed
 from fleet.jobs import DROP_TIME, PICK_TIME, Job, JobStatus
 from fleet.robot import RobotState
 from fleet.simulator import FleetSimulator
@@ -33,6 +35,7 @@ class FleetManager:
         if self.strategy not in ALLOCATORS:
             raise ValueError(f"strategy must be one of {list(ALLOCATORS)}")
         self.jobs = {job.job_id: job for job in self.orders}
+        self.warehouse_parking = set(self.sim.warehouse.parking)
 
     def step(self) -> None:
         now = self.sim.tick
@@ -40,21 +43,29 @@ class FleetManager:
             self.queue.append(self.orders[self._next_order])
             self._next_order += 1
 
+        waiting_to_deliver = []
         for robot in self.sim.robots:
             if robot.job is None or robot.state != RobotState.IDLE:
                 continue
             if now < self._busy_until.get(robot.robot_id, 0):
                 continue  # still picking or handing over
             job = self.jobs[robot.job]
-            if job.status == JobStatus.ASSIGNED and robot.cell == job.pick:
+            target = job.pick if job.status == JobStatus.ASSIGNED else job.drop
+            if target is None:
+                waiting_to_deliver.append((robot, job))
+            elif robot.cell != target:
+                # No collision-free route was free earlier (or it was blocked): try again.
+                self.sim.send(robot, target, check=False)
+            elif job.status == JobStatus.ASSIGNED:
                 if job.picked is None:
                     job.picked = now
                     self._busy_until[robot.robot_id] = now + PICK_TIME
                     self.sim._log(robot, f"picking job {job.job_id}")
                     continue
                 job.status = JobStatus.CARRYING
-                self.sim.send(robot, job.drop, check=False)
-            elif job.status == JobStatus.CARRYING and robot.cell == job.drop:
+                job.drop = None
+                waiting_to_deliver.append((robot, job))
+            else:
                 if job.done is None:
                     job.done = now + DROP_TIME
                     self._busy_until[robot.robot_id] = now + DROP_TIME
@@ -63,25 +74,66 @@ class FleetManager:
                 job.status = JobStatus.DONE
                 robot.job = None
 
+        # Drop-off stations are served first come, first served.
+        for robot, job in sorted(waiting_to_deliver, key=lambda pair: pair[1].picked):
+            self._choose_drop_off(robot, job)
+
+        # Skip orders whose shelf already has a robot at it or on its way: they wait their turn.
+        claimed = self.sim.claimed_cells()
+        ready = [j for j in self.queue if j.pick not in claimed]
         free = self.sim.idle_robots()
-        for robot, job in ALLOCATORS[self.strategy](self.sim, self.queue, free):
+        for robot, job in ALLOCATORS[self.strategy](self.sim, ready, free):
             self.queue.remove(job)
             job.status = JobStatus.ASSIGNED
             job.robot_id = robot.robot_id
             job.assigned = now
             job.empty_moves = self.sim.distance(robot.cell, job.pick)
             robot.job = job.job_id
-            self.sim.send(robot, job.pick, check=False)
+            robot.homing = False
+            if not self.sim.send(robot, job.pick, check=False):
+                robot.assign_route([robot.cell])  # stop here; the route is retried next tick
             self.sim._log(robot, f"assigned job {job.job_id}")
 
         # A free robot whose battery is too low for every waiting job would otherwise
         # sit idle forever. Send it to charge now, so it's useful again soon.
         for robot in self.sim.idle_robots():
             if robot.job is None and self.queue:
-                if not any(self.sim.can_accept_trip(robot, [j.pick, j.drop]) for j in self.queue):
+                if not any(allowed(self.sim, robot, j) for j in self.queue):
                     self.sim.send_to_charger(robot)
 
+        self._send_idle_robots_to_parking()
+
         self.sim.step()
+
+    def _choose_drop_off(self, robot, job: Job) -> None:
+        """Deliver to the nearest drop-off station that no other robot is using or heading to."""
+        claimed = self.sim.claimed_cells(ignore=robot)
+        free = [d for d in self.sim.warehouse.drop_offs if d not in claimed]
+        if not free:
+            return  # all stations busy: wait here and try again next tick
+        drop = min(free, key=lambda d: self.sim.distance(robot.cell, d))
+        if self.sim.send(robot, drop, check=False):
+            job.drop = drop
+
+    def _send_idle_robots_to_parking(self) -> None:
+        """Idle robots leave chargers, drop-offs and shelf fronts free by parking out of the way."""
+        spots = self.warehouse_parking
+        taken = set()
+        for r in self.sim.robots:
+            taken.add(r.route[-1] if r.route else r.cell)
+        for robot in self.sim.robots:
+            if robot.state != RobotState.IDLE or robot.job is not None or robot.going_to_charge:
+                continue
+            if self.sim.needs_charge(robot) and self.sim.send_to_charger(robot):
+                continue  # low battery and a charger is free: go straight there
+            if robot.cell in spots:
+                continue  # (a robot waiting for a free charger waits here too, not on a station)
+            options = [s for s in spots if s not in taken]
+            if not options:
+                return
+            spot = min(options, key=lambda s: self.sim.distance(robot.cell, s))
+            if self.sim.send(robot, spot, check=False, homing=True):
+                taken.add(spot)
 
     def run(self, ticks: int) -> None:
         for _ in range(ticks):
@@ -104,4 +156,5 @@ class FleetManager:
             "stranded": len(self.sim.stranded_robots()),
             "backlog": len(self.queue),
             "oldest_waiting": max((self.sim.tick - j.created for j in self.queue), default=0),
+            "collisions": self.sim.conflicts,
         }

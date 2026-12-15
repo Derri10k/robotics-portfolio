@@ -28,7 +28,7 @@ class JobStatus(Enum):
 class Job:
     job_id: int
     pick: Cell
-    drop: Cell
+    drop: Cell | None  # drop-off station; the manager re-picks the nearest free one once the item is picked
     created: int  # tick the order arrived
     status: JobStatus = JobStatus.WAITING
     robot_id: int | None = None

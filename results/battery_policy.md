@@ -4,13 +4,13 @@
 
 | Charge threshold | Naive: errands/hour | Naive: robots stranded | Energy-aware: errands/hour | Energy-aware: robots stranded |
 |---|---|---|---|---|
-| 5% | 86 | 32/32 | 982 | 0/32 |
-| 10% | 118 | 32/32 | 992 | 0/32 |
-| 15% | 433 | 29/32 | 985 | 0/32 |
-| 20% | 853 | 5/32 | 950 | 0/32 |
-| 25% | 938 | 0/32 | 939 | 0/32 |
-| 30% | 932 | 0/32 | 932 | 0/32 |
+| 5% | 86 | 32/32 | 889 | 0/32 |
+| 10% | 118 | 32/32 | 998 | 0/32 |
+| 15% | 539 | 23/32 | 982 | 0/32 |
+| 20% | 819 | 9/32 | 960 | 0/32 |
+| 25% | 928 | 0/32 | 938 | 0/32 |
+| 30% | 930 | 0/32 | 930 | 0/32 |
 
-- Naive is only safe from a 25% threshold up. Its best safe result is 938 errands/hour (threshold 25%).
-- Energy-aware stranded 0 robots across all settings. Its best result is 992 errands/hour (threshold 10%), 6% more work than the best safe naive setting.
+- Naive is only safe from a 25% threshold up. Its best safe result is 930 errands/hour (threshold 30%).
+- Energy-aware stranded 0 robots across all settings. Its best result is 998 errands/hour (threshold 10%), 7% more work than the best safe naive setting.
 - Why: the naive rule has to keep a big safety margin for the worst-case trip, all the time. The energy-aware rule checks the actual trip, so it can work longer between charges and still never strand.
