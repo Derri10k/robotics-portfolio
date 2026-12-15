@@ -88,3 +88,42 @@ jobs:
           path: |
             results/moveit_demo.md
             launch.log
+
+  safety:
+    name: Safety fault-injection campaign
+    runs-on: ubuntu-24.04
+    container: ros:jazzy-ros-base
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Gazebo, ros2_control and build tools
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            ros-jazzy-ros-gz-sim ros-jazzy-ros-gz-bridge \
+            ros-jazzy-gz-ros2-control ros-jazzy-ros2-controllers
+          rosdep update --rosdistro jazzy
+          rosdep install --from-paths ros --ignore-src -y --rosdistro jazzy
+      - name: Build our C++ controller
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --base-paths ros
+      - name: Run all 8 fault-injection scenarios
+        shell: bash
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          source install/setup.bash
+          ros2 launch ros/six_dof/safety/safety.launch.py gui:=false > launch.log 2>&1 &
+          sleep 40
+          timeout 300 python3 ros/six_dof/safety/fault_injection.py
+      - name: Show the launch log if something failed
+        if: failure()
+        run: tail -150 launch.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fault-injection
+          path: |
+            results/fault_injection.md
+            launch.log

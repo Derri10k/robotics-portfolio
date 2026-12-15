@@ -46,6 +46,8 @@ private:
   rclcpp::Time trajectory_start_;
 
   std::vector<double> hold_positions_;
+  int publish_divider_{10};
+  int cycles_since_publish_{0};
   rclcpp::Subscription<TrajectoryMsg>::SharedPtr subscription_;
   std::shared_ptr<rclcpp::Publisher<StateMsg>> state_publisher_;
   std::unique_ptr<realtime_tools::RealtimePublisher<StateMsg>> realtime_state_publisher_;

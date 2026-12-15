@@ -1,5 +1,6 @@
 #include "rmcl_controllers/pid_effort_controller.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "pluginlib/class_list_macros.hpp"
@@ -21,6 +22,8 @@ CallbackReturn PidEffortController::on_init()
   node->declare_parameter<std::vector<double>>("kd", std::vector<double>{});
   node->declare_parameter<std::vector<double>>("max_effort", std::vector<double>{});
   node->declare_parameter<double>("max_integral", 1.0);
+  // Publish ~/controller_state every N control cycles (10 at 1 kHz = 100 Hz), to keep listeners light.
+  node->declare_parameter<int>("state_publish_divider", 10);
   return CallbackReturn::SUCCESS;
 }
 
@@ -55,6 +58,7 @@ CallbackReturn PidEffortController::on_configure(const rclcpp_lifecycle::State &
   const auto kd = node->get_parameter("kd").as_double_array();
   const auto max_effort = node->get_parameter("max_effort").as_double_array();
   const double max_integral = node->get_parameter("max_integral").as_double();
+  publish_divider_ = std::max<int>(1, static_cast<int>(node->get_parameter("state_publish_divider").as_int()));
 
   const std::size_t n = joint_names_.size();
   if (n == 0 || kp.size() != n || ki.size() != n || kd.size() != n || max_effort.size() != n) {
@@ -145,7 +149,8 @@ return_type PidEffortController::update(const rclcpp::Time & time, const rclcpp:
     reference = sampler_->sample((time - trajectory_start_).seconds());
   }
 
-  const bool publish = realtime_state_publisher_ && realtime_state_publisher_->trylock();
+  cycles_since_publish_ = (cycles_since_publish_ + 1) % publish_divider_;
+  const bool publish = cycles_since_publish_ == 0 && realtime_state_publisher_ && realtime_state_publisher_->trylock();
   for (std::size_t i = 0; i < n; ++i) {
     const double position = state_interfaces_[i].get_optional().value_or(std::nan(""));
     const double velocity = state_interfaces_[n + i].get_optional().value_or(std::nan(""));

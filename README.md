@@ -99,6 +99,21 @@ python3 ros/six_dof/moveit/obstacle_demo.py          # terminal 2
 
 Results: [results/moveit_demo.md](results/moveit_demo.md). This also runs in CI on every push.
 
+### Safety layer and fault injection
+
+Every command goes through a **safety supervisor** before it can reach the arm, the same way an industrial robot's safety controller sits between programs and motors.
+
+- **Before motion:** each trajectory is checked against soft joint limits, speed and acceleration limits, sudden jumps, NaN values, time ordering, and a minimum tool height above the table (using forward kinematics). Bad commands are rejected and never reach the motors.
+- **During motion:** the supervisor watches the live controller state for over-speed, tracking error (for example a collision), NaN readings and missing data (a watchdog). Any fault triggers a controlled stop that brakes every joint together and then holds. The stop **latches** until a person calls `/safety/reset`, which is only allowed once the arm is still.
+- The rules are pure Python with unit tests (`src/motion_control/safety.py`).
+
+**Fault-injection campaign:** 8 scenarios on the live Gazebo arm, run in CI on every push. They cover a valid move, a joint-limit violation, an over-speed command, NaN in a command, the tool going below the table, a sensor dropout, an emergency stop mid-move, and a surprise collision with a box. Results: [results/fault_injection.md](results/fault_injection.md).
+
+```bash
+ros2 launch ros/six_dof/safety/safety.launch.py     # terminal 1
+python3 ros/six_dof/safety/fault_injection.py       # terminal 2
+```
+
 ## Run it yourself
 
 ```bash
@@ -137,6 +152,6 @@ docs/                 images for this README
 - [x] C++ ros2_control controller (PID torque control)
 - [x] Gazebo simulation with ros2_control
 - [x] MoveIt 2 obstacle-aware planning
-- [ ] Safety layer: limits, command validation, safe-stop, fault injection
+- [x] Safety layer: limits, command validation, safe-stop, fault injection
 - [ ] Fleet Management System
 - [ ] Verification Platform with CI
