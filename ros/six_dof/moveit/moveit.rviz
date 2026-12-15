@@ -1,0 +1,45 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Reference Frame: <Fixed Frame>
+    - Class: moveit_rviz_plugin/MotionPlanning
+      Name: MotionPlanning
+      Enabled: true
+      Move Group Namespace: ""
+      Robot Description: robot_description
+      Planning Request:
+        Planning Group: arm
+        Interactive Marker Size: 0.2
+      Planning Scene Topic: /monitored_planning_scene
+      Scene Geometry:
+        Scene Alpha: 0.9
+        Scene Color: 200; 80; 80
+        Show Scene Geometry: true
+      Planned Path:
+        Loop Animation: false
+        Show Robot Visual: true
+        Show Trail: false
+        Trajectory Topic: /display_planned_path
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: world
+    Frame Rate: 30
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 2.5
+      Focal Point: {X: -0.3, Y: 0, Z: 0.2}
+      Pitch: 0.5
+      Yaw: 2.4
+      Name: Current View
+    Saved: ~
+Window Geometry:
+  Height: 900
+  Width: 1400

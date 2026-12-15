@@ -86,6 +86,19 @@ python3 ros/six_dof/send_trajectory.py --controller pid      # terminal 2
 
 Results: [standard position controller](results/gazebo_tracking.md) compared with [our C++ torque controller](results/gazebo_tracking_pid_controller.md), on the same pick-and-place routine.
 
+### MoveIt 2 motion planning around obstacles
+
+A full MoveIt 2 setup for the 6-DOF arm (SRDF, kinematics, joint limits and controller mapping). It's configured by hand with no setup assistant, and it runs on top of the same Gazebo and ros2_control stack.
+
+The demo puts a wall between the pick and place spots. Our straight-line joint path from the earlier steps would drive the forearm through the wall, and MoveIt confirms this by collision-checking states along that path. For each move, **our numerical IK chooses the joint goal**, MoveIt's OMPL planner finds a collision-free path to it, and ros2_control executes that path in Gazebo.
+
+```bash
+ros2 launch ros/six_dof/moveit/moveit.launch.py      # terminal 1: Gazebo + MoveIt + RViz
+python3 ros/six_dof/moveit/obstacle_demo.py          # terminal 2
+```
+
+Results: [results/moveit_demo.md](results/moveit_demo.md). This also runs in CI on every push.
+
 ## Run it yourself
 
 ```bash
@@ -123,5 +136,7 @@ docs/                 images for this README
 - [x] ROS 2 wrapper with RViz visualisation (`ros2 launch ros/arm.launch.py`)
 - [x] C++ ros2_control controller (PID torque control)
 - [x] Gazebo simulation with ros2_control
+- [x] MoveIt 2 obstacle-aware planning
+- [ ] Safety layer: limits, command validation, safe-stop, fault injection
 - [ ] Fleet Management System
 - [ ] Verification Platform with CI
