@@ -36,6 +36,17 @@ from motion_control.serial_arm import six_dof_arm  # noqa: E402
 from motion_control.trajectory import QuinticTrajectory  # noqa: E402
 
 JOINTS = [f"joint{i}" for i in range(1, 7)]
+ERROR_NAMES = {
+    -1: "planning failed",
+    -2: "invalid motion plan",
+    -3: "plan invalidated by environment change",
+    -4: "controller failed during execution",
+    -5: "timed out",
+    -6: "preempted",
+    -7: "invalid goal constraints",
+    -10: "start state in collision",
+    -12: "goal in collision",
+}
 HOME = np.array([0.0, -np.pi / 2, np.pi / 2, -np.pi / 2, -np.pi / 2, 0.0])
 
 # The wall: centre (x, y, z) and size (x, y, z) in metres.
@@ -183,11 +194,14 @@ class ObstacleDemo(Node):
         goal.planning_options.plan_only = True
         return self.run_action(self.move_group, goal)
 
-    def move(self, trajectory) -> bool:
-        """Send a planned path to ros2_control (through MoveIt) and wait until the arm finishes."""
+    def move(self, trajectory) -> int:
+        """Send a planned path to ros2_control (through MoveIt) and wait until the arm finishes.
+
+        Returns MoveIt's error code: 1 means success.
+        """
         goal = ExecuteTrajectory.Goal()
         goal.trajectory = trajectory
-        return self.run_action(self.execute, goal).error_code.val == 1
+        return self.run_action(self.execute, goal).error_code.val
 
 
 def path_length(points) -> float:
@@ -232,13 +246,20 @@ def main():
             start = time.monotonic()
             result = node.plan(q_goal)
             plan_time = time.monotonic() - start
-            ok = result.error_code.val == 1 and node.move(result.planned_trajectory)
+            code = result.error_code.val
+            if code == 1:
+                code = node.move(result.planned_trajectory)
+            ok = code == 1
             points = result.planned_trajectory.joint_trajectory.points
             duration = (
                 points[-1].time_from_start.sec + points[-1].time_from_start.nanosec * 1e-9 if points else 0.0
             )
             rows.append((name, ok, plan_time, len(points), path_length(points), duration))
-            status = "OK" if ok else f"FAILED (MoveIt error {result.error_code.val})"
+            status = (
+                "OK"
+                if ok
+                else f"FAILED (MoveIt error code {code}: {ERROR_NAMES.get(code, 'see MoveItErrorCodes')})"
+            )
             print(
                 f"  {name:12s} {status:10s} planned in {plan_time:.3f} s, {len(points)} waypoints, {duration:.1f} s motion"
             )

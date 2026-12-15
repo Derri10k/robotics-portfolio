@@ -8,6 +8,8 @@ moveit_simple_controller_manager:
     default: true
     joints: [joint1, joint2, joint3, joint4, joint5, joint6]
 trajectory_execution:
-  allowed_execution_duration_scaling: 1.5
-  allowed_goal_duration_margin: 1.0
-  allowed_start_tolerance: 0.02
+  # MoveIt aborts a move that takes much longer than planned, measured in real (wall-clock) time.
+  # Gazebo with its window open can run slower than real time on a laptop, so be generous.
+  allowed_execution_duration_scaling: 5.0
+  allowed_goal_duration_margin: 10.0
+  allowed_start_tolerance: 0.05
