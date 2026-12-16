@@ -10,7 +10,7 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner with [verification report](results/verification.md) |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md) and [traceability matrix](docs/TRACEABILITY.md) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
@@ -249,12 +249,18 @@ Some scenarios are **negative tests** (`expect: fail`): situations that should b
 | `verify/scenario.py` | Loads and validates scenario files, and parses requirements like `p95_wait_s <= 120` |
 | `verify/adapters.py` | Runs the arm or the fleet once with given parameters, faults and seed, and returns its metrics |
 | `verify/runner.py` | Runs every seed, checks each requirement, decides PASS or FAIL and writes the Markdown and JSON reports |
+| `verify/trace.py` | Builds the requirements traceability matrix: links each system requirement to the scenarios and tests that prove it |
 | `verify/__main__.py` | Command line, with exit codes for CI |
 
 ```bash
 python -m verify list scenarios/    # what will run
 python -m verify run scenarios/     # run them all and write results/verification.md
+python -m verify trace              # write the traceability matrix (after pytest and the scenarios)
 ```
+
+### Requirements traceability
+
+The [system requirements](requirements/system_requirements.yaml) say what the arm and the fleet must do, such as *FLT-SAF-01: robots never collide under traffic control*. Each one lists its evidence: the scenarios and unit tests that prove it. `python -m verify trace` reads the latest scenario and test results and writes the [traceability matrix](docs/TRACEABILITY.md), which shows, for every requirement, whether it is **VERIFIED** (all its evidence passed), **FAILED**, **INCOMPLETE** (a linked test was renamed or skipped) or **NOT COVERED**. CI builds the matrix on every push and fails if any *must* requirement is not verified. Unit tests also check that every linked test exists and that every scenario verifies at least one requirement.
 
 ## Project layout
 
@@ -263,6 +269,7 @@ src/motion_control/   the motion-control package
 src/fleet/            the fleet management package
 src/verify/           the verification platform
 scenarios/            verification scenarios (YAML)
+requirements/         system requirements with their evidence (YAML)
 tests/                pytest test suite
 scripts/              plots and animations
 experiments/          tuning experiments
@@ -294,7 +301,7 @@ docs/                 images for this README
   - [x] C++ planner core with Python bindings
 - [ ] Verification Platform with CI
   - [x] Scenario files, requirement checks and a test runner with reports
-  - [ ] Requirements traceability matrix
+  - [x] Requirements traceability matrix
   - [ ] Fault-injection library for the arm and the fleet
   - [ ] Property-based testing (Hypothesis)
   - [ ] Monte Carlo campaigns with confidence intervals

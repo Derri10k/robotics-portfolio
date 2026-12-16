@@ -1,0 +1,197 @@
+# System requirements for the robot arm (ARM) and the warehouse fleet (FLT).
+#
+# Each requirement says WHAT the system must do, and lists the evidence that shows it does:
+#   scenario:<file name>   a verification scenario in scenarios/ (python -m verify run)
+#   test:<pytest test id>  a unit or integration test in tests/ (python -m pytest)
+#
+# `python -m verify trace` checks every piece of evidence and writes docs/TRACEABILITY.md.
+# A requirement is VERIFIED only when it has evidence and all of it passed.
+#
+# priority: must (a failure blocks the build) or should (reported, but does not block it)
+
+requirements:
+  # --- Robot arm: kinematics and motion ------------------------------------------------------
+  - id: ARM-KIN-01
+    title: Forward kinematics is exact
+    text: The computed tool position must match the arm geometry for any joint angles, for both the 2-link and the 6-DOF arm.
+    priority: must
+    verified_by:
+      - test:tests/test_kinematics.py::test_straight_arm_points_along_x
+      - test:tests/test_kinematics.py::test_elbow_bent_90_degrees
+      - test:tests/test_kinematics.py::test_tip_never_further_than_total_reach
+      - test:tests/test_six_dof.py::test_zero_pose_matches_published_values
+      - test:tests/test_six_dof.py::test_jacobian_matches_finite_differences
+      - test:tests/test_urdf.py::test_urdf_matches_dh_forward_kinematics
+
+  - id: ARM-KIN-02
+    title: Inverse kinematics reaches the target or refuses it
+    text: For a reachable target, inverse kinematics must return joint angles that put the tool on the target. For an unreachable target it must say so instead of returning a wrong answer.
+    priority: must
+    verified_by:
+      - test:tests/test_inverse_kinematics.py::test_round_trip_random_targets
+      - test:tests/test_inverse_kinematics.py::test_too_far_is_rejected
+      - test:tests/test_inverse_kinematics.py::test_too_close_is_rejected
+      - test:tests/test_six_dof.py::test_ik_round_trip_on_random_poses
+      - test:tests/test_six_dof.py::test_unreachable_target_fails_cleanly
+
+  - id: ARM-TRJ-01
+    title: Planned moves start and stop smoothly
+    text: Every planned move must start and end at rest (zero velocity and acceleration) and must never overshoot the goal.
+    priority: must
+    verified_by:
+      - test:tests/test_trajectory.py::test_starts_at_start_and_ends_at_goal
+      - test:tests/test_trajectory.py::test_starts_and_stops_gently
+      - test:tests/test_trajectory.py::test_never_overshoots
+
+  # --- Robot arm: control performance --------------------------------------------------------
+  - id: ARM-CTL-01
+    title: The arm tracks a planned move accurately
+    text: On a 3-second move with no faults, tracking error must stay within 1 degree and the arm must end within 0.1 degrees of the goal.
+    priority: must
+    verified_by:
+      - scenario:arm_nominal
+      - test:tests/test_pid.py::test_tuned_pid_tracks_closely
+
+  - id: ARM-CTL-02
+    title: Motor torque stays within its limit
+    text: The controller must never command more than the 50 Nm actuator limit, and its integral term must not wind up while saturated.
+    priority: must
+    verified_by:
+      - scenario:arm_nominal
+      - scenario:arm_sensor_noise
+      - test:tests/test_pid.py::test_output_is_limited_and_integral_does_not_wind_up
+
+  # --- Robot arm: robustness -----------------------------------------------------------------
+  - id: ARM-ROB-01
+    title: Robust to noisy joint sensors
+    text: With encoder noise of 0.005 rad, tracking error must stay within 1.5 degrees and the arm must end within 0.6 degrees of the goal.
+    priority: must
+    verified_by:
+      - scenario:arm_sensor_noise
+
+  - id: ARM-ROB-02
+    title: Holds a payload three times heavier with no steady error
+    text: With three times the normal gravity load, the arm must still end within 0.1 degrees of the goal. A controller without an integral term must be shown to fail this.
+    priority: must
+    verified_by:
+      - scenario:arm_heavy_payload
+      - scenario:arm_pd_heavy_payload
+      - test:tests/test_pid.py::test_pd_leaves_steady_error_under_load_but_pid_removes_it
+
+  - id: ARM-ROB-03
+    title: Reaches the goal with weakened motors
+    text: With motors delivering only 30% of the commanded torque, the arm must still end within 0.2 degrees of the goal.
+    priority: should
+    verified_by:
+      - scenario:arm_weak_motor
+
+  - id: ARM-ROB-04
+    title: Encoder calibration errors are visible in verification
+    text: A miscalibrated encoder (0.02 rad offset) cannot be corrected by feedback, so verification must detect the resulting final error instead of passing it.
+    priority: should
+    verified_by:
+      - scenario:arm_encoder_bias
+
+  # --- Robot arm: safety ---------------------------------------------------------------------
+  - id: ARM-SAF-01
+    title: Unsafe commands are rejected before they run
+    text: A trajectory must be rejected if it breaks a joint limit or speed limit, contains NaN, jumps suddenly, or puts the tool below the table.
+    priority: must
+    verified_by:
+      - test:tests/test_safety.py::test_normal_trajectory_is_accepted
+      - test:tests/test_safety.py::test_joint_limit_is_rejected
+      - test:tests/test_safety.py::test_too_fast_is_rejected
+      - test:tests/test_safety.py::test_nan_is_rejected
+      - test:tests/test_safety.py::test_sudden_jump_is_rejected
+      - test:tests/test_safety.py::test_tool_below_table_is_rejected
+
+  - id: ARM-SAF-02
+    title: The arm safe-stops when something goes wrong while moving
+    text: The safety monitor must stop the arm, within its braking limits, on a large tracking error, over-speed, a NaN reading or stale sensor data, and must stay stopped until reset.
+    priority: must
+    verified_by:
+      - test:tests/test_safety.py::test_safe_stop_brakes_within_limits
+      - test:tests/test_safety.py::test_monitor_stops_on_tracking_error_and_latches
+      - test:tests/test_safety.py::test_monitor_stops_on_over_speed
+      - test:tests/test_safety.py::test_monitor_stops_on_nan_reading
+      - test:tests/test_safety.py::test_watchdog_stops_when_data_goes_stale
+
+  # --- Fleet: navigation and safety ----------------------------------------------------------
+  - id: FLT-NAV-01
+    title: Robots find the shortest route around shelves
+    text: The planner must return a shortest route that avoids shelves and walls, and must report when no route exists.
+    priority: must
+    verified_by:
+      - test:tests/test_planner.py::test_path_goes_around_a_shelf
+      - test:tests/test_planner.py::test_unreachable_goal_returns_empty_path
+      - test:tests/test_planner.py::test_astar_matches_dijkstra_and_expands_fewer_cells
+
+  - id: FLT-SAF-01
+    title: Robots never collide under traffic control
+    text: With reservation-based traffic control, no two robots may occupy or swap the same cell at the same time, at normal load and at rush hour. Without traffic control, verification must detect the collisions.
+    priority: must
+    verified_by:
+      - scenario:fleet_nominal
+      - scenario:fleet_rush_hour_four_drop_offs
+      - scenario:fleet_no_traffic_control
+      - test:tests/test_traffic.py::test_head_on_swap_is_not_allowed
+      - test:tests/test_traffic.py::test_planner_waits_for_a_crossing_robot
+      - test:tests/test_traffic.py::test_busy_fleet_with_reservations_never_collides
+
+  - id: FLT-ENR-01
+    title: No robot runs out of battery
+    text: Robots must never strand with an empty battery, must refuse trips they cannot return from, and must share chargers one robot at a time.
+    priority: must
+    verified_by:
+      - scenario:fleet_nominal
+      - scenario:fleet_breakdowns_recovery
+      - test:tests/test_fleet_sim.py::test_energy_aware_policy_refuses_a_trip_it_cannot_return_from
+      - test:tests/test_fleet_sim.py::test_only_one_robot_per_charger
+      - test:tests/test_fleet_sim.py::test_energy_aware_fleet_never_strands_but_naive_low_threshold_does
+
+  # --- Fleet: performance --------------------------------------------------------------------
+  - id: FLT-PRF-01
+    title: Six robots keep up with 250 orders per hour
+    text: At 250 orders per hour, six robots must deliver at least 220 per hour, with at most 15 orders waiting at the end and 95% of orders picked up within 150 seconds.
+    priority: must
+    verified_by:
+      - scenario:fleet_nominal
+      - test:tests/test_jobs_allocation.py::test_manager_delivers_every_order_at_light_load
+
+  - id: FLT-PRF-02
+    title: Eight robots handle rush hour with four drop-offs
+    text: At 450 orders per hour, eight robots with four drop-off stations must deliver at least 400 per hour, with 95% of orders picked up within 120 seconds.
+    priority: should
+    verified_by:
+      - scenario:fleet_rush_hour_four_drop_offs
+      - test:tests/test_fleet_sizing.py::test_more_drop_offs_deliver_more_when_stations_are_the_bottleneck
+
+  - id: FLT-ALC-01
+    title: Orders go to the best robots
+    text: Optimal allocation must find the lowest total travel cost and must never give an order to a robot whose battery cannot finish it.
+    priority: should
+    verified_by:
+      - test:tests/test_jobs_allocation.py::test_greedy_vs_optimal_on_a_classic_case
+      - test:tests/test_jobs_allocation.py::test_allocators_respect_the_battery_check
+
+  # --- Fleet: failures -----------------------------------------------------------------------
+  - id: FLT-REC-01
+    title: The fleet recovers from robot breakdowns
+    text: When robots break down (MTBF 30 min, 5 min repair), the watchdog must detect them and the manager must re-plan and re-queue their work, keeping collisions to at most 2 per hour and stranding none. Without recovery, verification must detect the extra collisions.
+    priority: must
+    verified_by:
+      - scenario:fleet_breakdowns_recovery
+      - scenario:fleet_breakdowns_no_recovery
+      - test:tests/test_faults.py::test_broken_robot_freezes_goes_silent_and_is_repaired
+      - test:tests/test_faults.py::test_recovery_hands_an_unpicked_order_to_the_queue
+      - test:tests/test_faults.py::test_recovery_replans_robots_that_would_drive_into_the_broken_one
+
+  # --- Fleet: implementation -----------------------------------------------------------------
+  - id: FLT-CPP-01
+    title: The C++ planner gives exactly the same answers as Python
+    text: Routes and whole simulations must be identical with the C++ and the Python planner, so either can be used.
+    priority: must
+    verified_by:
+      - test:tests/test_cpp_core.py::test_grid_astar_matches_python
+      - test:tests/test_cpp_core.py::test_space_time_astar_matches_python
+      - test:tests/test_cpp_core.py::test_whole_simulation_is_identical_with_either_backend

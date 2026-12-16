@@ -8,15 +8,15 @@ _Generated on 2026-12-16 by `python -m verify run`._
 |---|---|---|---|---|---|---|
 | Negative test: a miscalibrated encoder shifts the arm | arm | 1 | FAIL | FAIL | yes | 0.1 |
 | Arm carries a payload three times heavier (PID) | arm | 3 | PASS | PASS | yes | 0.4 |
-| Arm tracks a fast move with no faults | arm | 3 | PASS | PASS | yes | 0.5 |
-| Negative test: PD controller cannot hold a heavy payload | arm | 3 | FAIL | FAIL | yes | 0.6 |
+| Arm tracks a fast move with no faults | arm | 3 | PASS | PASS | yes | 0.4 |
+| Negative test: PD controller cannot hold a heavy payload | arm | 3 | FAIL | FAIL | yes | 0.4 |
 | Arm stays accurate with noisy encoders | arm | 5 | PASS | PASS | yes | 0.6 |
 | Arm still reaches the goal with motors at 30% strength | arm | 3 | PASS | PASS | yes | 0.4 |
-| Negative test: breakdowns without recovery cause collisions | fleet | 3 | FAIL | FAIL | yes | 0.5 |
-| Fleet recovers from robot breakdowns | fleet | 5 | PASS | PASS | yes | 0.7 |
-| Negative test: 8 robots without traffic control | fleet | 2 | FAIL | FAIL | yes | 0.4 |
-| Fleet of 6 handles 250 orders/hour safely | fleet | 5 | PASS | PASS | yes | 0.8 |
-| Rush hour, 8 robots and 4 drop-off stations | fleet | 3 | PASS | PASS | yes | 0.7 |
+| Negative test: breakdowns without recovery cause collisions | fleet | 3 | FAIL | FAIL | yes | 0.6 |
+| Fleet recovers from robot breakdowns | fleet | 5 | PASS | PASS | yes | 0.9 |
+| Negative test: 8 robots without traffic control | fleet | 2 | FAIL | FAIL | yes | 0.5 |
+| Fleet of 6 handles 250 orders/hour safely | fleet | 5 | PASS | PASS | yes | 1.0 |
+| Rush hour, 8 robots and 4 drop-off stations | fleet | 3 | PASS | PASS | yes | 0.9 |
 
 ## Requirement details
 

@@ -18,7 +18,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=motion_control --cov=fleet --cov=verify --cov-report=term-missing"
+addopts = "--cov=motion_control --cov=fleet --cov=verify --cov-report=term-missing --junitxml=results/junit.xml"
 
 [tool.ruff]
 line-length = 110
