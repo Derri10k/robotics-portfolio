@@ -8,23 +8,23 @@ _Generated on 2026-12-16 by `python -m verify run`._
 |---|---|---|---|---|---|---|
 | Arm stays stable with 10 ms of control latency | arm | 1 | PASS | PASS | yes | 0.1 |
 | Negative test: a miscalibrated encoder shifts the arm | arm | 1 | FAIL | FAIL | yes | 0.1 |
-| Arm carries a payload three times heavier (PID) | arm | 3 | PASS | PASS | yes | 0.3 |
+| Arm carries a payload three times heavier (PID) | arm | 3 | PASS | PASS | yes | 0.4 |
 | Negative test: a 100 ms sensor freeze throws the arm off course | arm | 1 | FAIL | FAIL | yes | 0.1 |
 | Arm recovers when a motor cuts out for 100 ms | arm | 1 | PASS | PASS | yes | 0.1 |
 | Arm tracks a fast move with no faults | arm | 3 | PASS | PASS | yes | 0.3 |
 | Arm absorbs a payload picked up in the middle of a move | arm | 1 | PASS | PASS | yes | 0.1 |
-| Negative test: PD controller cannot hold a heavy payload | arm | 3 | FAIL | FAIL | yes | 0.4 |
+| Negative test: PD controller cannot hold a heavy payload | arm | 3 | FAIL | FAIL | yes | 0.3 |
 | Arm rides through a 20 ms sensor dropout | arm | 1 | PASS | PASS | yes | 0.1 |
-| Arm stays accurate with noisy encoders | arm | 5 | PASS | PASS | yes | 0.6 |
+| Arm stays accurate with noisy encoders | arm | 5 | PASS | PASS | yes | 0.7 |
 | One wild sensor reading does not disturb the arm | arm | 1 | PASS | PASS | yes | 0.1 |
 | Arm still reaches the goal with motors at 30% strength | arm | 3 | PASS | PASS | yes | 0.4 |
-| Negative test: breakdowns without recovery cause collisions | fleet | 3 | FAIL | FAIL | yes | 0.6 |
+| Negative test: breakdowns without recovery cause collisions | fleet | 3 | FAIL | FAIL | yes | 0.5 |
 | Fleet recovers from robot breakdowns | fleet | 5 | PASS | PASS | yes | 0.8 |
-| Fleet catches up after a 10-minute surge at double demand | fleet | 5 | PASS | PASS | yes | 1.2 |
+| Fleet catches up after a 10-minute surge at double demand | fleet | 5 | PASS | PASS | yes | 1.1 |
 | Negative test: 8 robots without traffic control | fleet | 2 | FAIL | FAIL | yes | 0.4 |
-| Fleet of 6 handles 250 orders/hour safely | fleet | 5 | PASS | PASS | yes | 0.9 |
+| Fleet of 6 handles 250 orders/hour safely | fleet | 5 | PASS | PASS | yes | 1.0 |
 | Rush hour, 8 robots and 4 drop-off stations | fleet | 3 | PASS | PASS | yes | 0.8 |
-| Fleet works around one robot breaking at the busiest time | fleet | 5 | PASS | PASS | yes | 0.9 |
+| Fleet works around one robot breaking at the busiest time | fleet | 5 | PASS | PASS | yes | 0.8 |
 
 ## Requirement details
 
