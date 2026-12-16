@@ -8,7 +8,7 @@ version = "0.2.0"
 description = "Motion control, fleet management and verification for simulated robots"
 readme = "README.md"
 requires-python = ">=3.10"
-dependencies = ["numpy", "matplotlib", "scipy"]
+dependencies = ["numpy", "matplotlib", "scipy", "pyyaml"]
 
 [project.optional-dependencies]
 dev = ["pytest", "pytest-cov", "ruff", "pybind11"]
@@ -18,7 +18,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=motion_control --cov=fleet --cov-report=term-missing"
+addopts = "--cov=motion_control --cov=fleet --cov=verify --cov-report=term-missing"
 
 [tool.ruff]
 line-length = 110

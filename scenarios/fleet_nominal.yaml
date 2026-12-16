@@ -1,0 +1,18 @@
+name: Fleet of 6 handles 250 orders/hour safely
+system: fleet
+description: >
+  Six robots, two drop-off stations, reservation-based traffic control and optimal (Hungarian)
+  allocation, for one simulated hour. The fleet must keep up with demand without a collision.
+tags: [fleet, nominal]
+seeds: 5
+expect: pass
+params:
+  robots: 6
+  orders_per_hour: 250
+  duration_s: 3600
+requirements:
+  - collisions == 0
+  - stranded == 0
+  - delivered_per_hour >= 220
+  - backlog <= 15
+  - p95_wait_s <= 150

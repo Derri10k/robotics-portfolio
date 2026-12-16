@@ -60,6 +60,29 @@ jobs:
           name: experiment-results
           path: results/
 
+  verification:
+    name: Scenario verification
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e .
+      - name: Run every scenario and check its requirements
+        run: python -m verify run scenarios/
+      - name: Show the report on the run's summary page
+        if: always()
+        run: cat results/verification.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the verification report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-report
+          path: |
+            results/verification.md
+            results/verification.json
+
   ros2:
     name: ROS 2 Jazzy smoke test
     runs-on: ubuntu-24.04

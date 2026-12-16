@@ -1,0 +1,17 @@
+name: Arm tracks a fast move with no faults
+system: arm
+description: >
+  The PID-controlled 2-link arm follows a 3-second quintic move from [0.2, -1.1] to [2.3, -1.4] rad.
+  This is the baseline every other arm scenario is compared with.
+tags: [arm, nominal]
+seeds: 3
+expect: pass
+params:
+  kp: 160
+  ki: 100
+  kd: 16
+requirements:
+  - max_error_deg <= 1.0
+  - rms_error_deg <= 0.3
+  - final_error_deg <= 0.1
+  - peak_torque <= 50

@@ -1,0 +1,18 @@
+name: "Negative test: breakdowns without recovery cause collisions"
+system: fleet
+description: >
+  The same breakdowns with recovery switched off. Robots keep planning through a broken robot's
+  cell, so collisions appear. This scenario must FAIL, which shows why recovery is needed.
+tags: [fleet, negative, recovery]
+seeds: 3
+expect: fail
+params:
+  robots: 6
+  orders_per_hour: 250
+  recovery: false
+faults:
+  - type: breakdowns
+    mtbf: 1800
+    repair_time: 300
+requirements:
+  - collisions <= 2

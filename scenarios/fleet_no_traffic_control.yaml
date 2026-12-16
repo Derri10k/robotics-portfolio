@@ -1,0 +1,14 @@
+name: "Negative test: 8 robots without traffic control"
+system: fleet
+description: >
+  Eight robots plan on their own with no reservation table. They collide hundreds of times per
+  hour, so this scenario must FAIL.
+tags: [fleet, negative, traffic]
+seeds: 2
+expect: fail
+params:
+  robots: 8
+  orders_per_hour: 400
+  traffic: none
+requirements:
+  - collisions == 0

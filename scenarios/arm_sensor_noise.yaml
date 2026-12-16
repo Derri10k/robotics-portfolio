@@ -1,0 +1,16 @@
+name: Arm stays accurate with noisy encoders
+system: arm
+description: >
+  Every joint reading carries random noise (standard deviation 0.005 rad, about 0.3 degrees).
+  The controller must still track the move and stay within the torque limit.
+tags: [arm, fault, sensors]
+seeds: 5
+expect: pass
+faults:
+  - type: sensor_noise
+    std: 0.005
+requirements:
+  - max_error_deg <= 1.5
+  - rms_error_deg <= 0.4
+  - final_error_deg <= 0.6
+  - peak_torque <= 50

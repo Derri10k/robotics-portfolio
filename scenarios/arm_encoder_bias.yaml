@@ -1,0 +1,14 @@
+name: "Negative test: a miscalibrated encoder shifts the arm"
+system: arm
+description: >
+  Joint 1's encoder reads 0.02 rad (about 1.1 degrees) too high. The controller trusts the
+  sensor, so the real arm settles about a degree off target. Feedback control cannot fix a
+  sensor it believes, so this scenario must FAIL. Calibration is the fix, not tuning.
+tags: [arm, negative, sensors]
+seeds: 1
+expect: fail
+faults:
+  - type: sensor_bias
+    offset: 0.02
+requirements:
+  - final_error_deg <= 0.5

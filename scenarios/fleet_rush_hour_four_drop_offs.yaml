@@ -1,0 +1,17 @@
+name: Rush hour, 8 robots and 4 drop-off stations
+system: fleet
+description: >
+  Demand rises to 450 orders/hour. With four drop-off stations (the layout recommended by the
+  fleet sizing study) eight robots must keep up, with no collisions and short waits.
+tags: [fleet, stress]
+seeds: 3
+expect: pass
+params:
+  robots: 8
+  drop_offs: 4
+  orders_per_hour: 450
+requirements:
+  - collisions == 0
+  - stranded == 0
+  - delivered_per_hour >= 400
+  - p95_wait_s <= 120

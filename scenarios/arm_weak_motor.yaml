@@ -1,0 +1,14 @@
+name: Arm still reaches the goal with motors at 30% strength
+system: arm
+description: >
+  A degraded motor delivers only 30% of the torque the controller asks for. Tracking gets
+  worse during the move, but the arm must still settle on the goal.
+tags: [arm, fault, actuators]
+seeds: 3
+expect: pass
+faults:
+  - type: weak_motor
+    factor: 0.3
+requirements:
+  - max_error_deg <= 3.0
+  - final_error_deg <= 0.2

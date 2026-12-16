@@ -1,0 +1,20 @@
+name: Fleet recovers from robot breakdowns
+system: fleet
+description: >
+  Robots break down at random (on average every 30 minutes each, 5 minutes to repair). The
+  heartbeat watchdog spots them and the manager re-books, re-plans and re-queues their orders.
+tags: [fleet, fault, recovery]
+seeds: 5
+expect: pass
+params:
+  robots: 6
+  orders_per_hour: 250
+  recovery: true
+faults:
+  - type: breakdowns
+    mtbf: 1800
+    repair_time: 300
+requirements:
+  - collisions <= 2
+  - stranded == 0
+  - delivered_per_hour >= 200

@@ -10,7 +10,7 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Planned |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner with [verification report](results/verification.md) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
@@ -225,11 +225,44 @@ ctest --test-dir build/fleet_core          # C++ unit tests
 python experiments/cpp_benchmark.py        # C++ vs Python
 ```
 
+## Verification Platform
+
+The third project tests the first two automatically. Each test is a **scenario**: a short YAML file that sets up the arm or the fleet, injects faults on purpose, and lists the **requirements** that must hold in every run, such as `collisions == 0` or `final_error_deg <= 0.1`. The runner executes each scenario over several random seeds, checks every requirement and writes a [verification report](results/verification.md). CI runs every scenario on each push and fails the build if any scenario behaves differently than expected.
+
+```yaml
+name: Fleet recovers from robot breakdowns
+system: fleet
+seeds: 5
+params: {robots: 6, orders_per_hour: 250, recovery: true}
+faults:
+  - {type: breakdowns, mtbf: 1800, repair_time: 300}
+requirements:
+  - collisions <= 2
+  - stranded == 0
+  - delivered_per_hour >= 200
+```
+
+Some scenarios are **negative tests** (`expect: fail`): situations that should break a requirement, such as eight robots with no traffic control, or a PD controller holding a heavy payload. They prove the checks really catch problems instead of passing everything.
+
+| Module | What it does |
+|---|---|
+| `verify/scenario.py` | Loads and validates scenario files, and parses requirements like `p95_wait_s <= 120` |
+| `verify/adapters.py` | Runs the arm or the fleet once with given parameters, faults and seed, and returns its metrics |
+| `verify/runner.py` | Runs every seed, checks each requirement, decides PASS or FAIL and writes the Markdown and JSON reports |
+| `verify/__main__.py` | Command line, with exit codes for CI |
+
+```bash
+python -m verify list scenarios/    # what will run
+python -m verify run scenarios/     # run them all and write results/verification.md
+```
+
 ## Project layout
 
 ```
 src/motion_control/   the motion-control package
 src/fleet/            the fleet management package
+src/verify/           the verification platform
+scenarios/            verification scenarios (YAML)
 tests/                pytest test suite
 scripts/              plots and animations
 experiments/          tuning experiments
@@ -260,3 +293,11 @@ docs/                 images for this README
   - [x] ROS 2 fleet manager with RViz
   - [x] C++ planner core with Python bindings
 - [ ] Verification Platform with CI
+  - [x] Scenario files, requirement checks and a test runner with reports
+  - [ ] Requirements traceability matrix
+  - [ ] Fault-injection library for the arm and the fleet
+  - [ ] Property-based testing (Hypothesis)
+  - [ ] Monte Carlo campaigns with confidence intervals
+  - [ ] Regression baselines in CI
+  - [ ] HTML verification dashboard
+  - [ ] ROS 2 launch tests and final wrap-up

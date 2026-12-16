@@ -1,0 +1,19 @@
+name: "Negative test: PD controller cannot hold a heavy payload"
+system: arm
+description: >
+  The same heavy payload, but with a PD controller (no integral term) and softer gains.
+  Without the integral term the arm sags and ends several degrees off target, so this scenario
+  must FAIL. It proves the requirement checks catch a real controller weakness.
+tags: [arm, negative, payload]
+seeds: 3
+expect: fail
+params:
+  kp: 60
+  ki: 0
+  kd: 8
+faults:
+  - type: payload
+    scale: 3
+requirements:
+  - max_error_deg <= 2.0
+  - final_error_deg <= 0.1
