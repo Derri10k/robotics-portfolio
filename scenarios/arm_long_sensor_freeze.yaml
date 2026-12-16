@@ -1,0 +1,15 @@
+name: "Negative test: a 100 ms sensor freeze throws the arm off course"
+system: arm
+description: >
+  The same freeze, but five times longer. Acting on 100 ms of stale readings, the controller
+  saturates the motors and the arm swings about 20 degrees off its path. This scenario must FAIL:
+  it shows why stale sensor data has to be caught by a watchdog that stops the arm.
+tags: [arm, negative, sensors, transient]
+seeds: 1
+expect: fail
+faults:
+  - type: sensor_freeze
+    start: 1.0
+    duration: 0.1
+requirements:
+  - max_error_deg <= 1.5

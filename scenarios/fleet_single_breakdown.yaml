@@ -1,0 +1,21 @@
+name: Fleet works around one robot breaking at the busiest time
+system: fleet
+description: >
+  Robot 2 breaks down halfway through the hour and is out for 20 minutes. Its work must be
+  handed over, other robots must plan around it, and the fleet must keep up with demand.
+tags: [fleet, fault, recovery]
+seeds: 5
+expect: pass
+params:
+  robots: 6
+  orders_per_hour: 250
+faults:
+  - type: robot_breakdown
+    robot: 2
+    at: 1800
+    repair_time: 1200
+requirements:
+  - collisions == 0
+  - stranded == 0
+  - delivered_per_hour >= 220
+  - backlog <= 15

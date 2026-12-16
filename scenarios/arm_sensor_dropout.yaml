@@ -1,0 +1,16 @@
+name: Arm rides through a 20 ms sensor dropout
+system: arm
+description: >
+  In the middle of the move, every joint reading freezes for 20 ms (20 control steps), as if
+  sensor packets were lost. The controller acts on stale data, then catches up when readings return.
+tags: [arm, fault, sensors, transient]
+seeds: 1
+expect: pass
+faults:
+  - type: sensor_freeze
+    start: 1.0
+    duration: 0.02
+requirements:
+  - max_error_deg <= 1.5
+  - final_error_deg <= 0.1
+  - peak_torque <= 50

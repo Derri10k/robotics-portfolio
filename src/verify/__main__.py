@@ -4,6 +4,8 @@
     python -m verify run scenarios/arm_nominal.yaml run one scenario
     python -m verify list scenarios/                show the scenarios without running them
     python -m verify trace                          write the requirements traceability matrix
+    python -m verify faults                         list the faults that can be injected
+    python -m verify sweep FILE --fault F --param P --values 1,2,3   find a fault's breaking point
 
 Exit code 0 if every scenario behaved as expected, 1 if not, so CI goes red on a failure.
 """
@@ -14,8 +16,10 @@ import argparse
 import sys
 from pathlib import Path
 
+from verify.faults import CATALOGUE, catalogue_markdown
 from verify.runner import run_scenario, write_reports
 from verify.scenario import ScenarioError, find_scenarios, load_scenario
+from verify.sweep import sweep, sweep_table
 from verify.trace import (
     blocking,
     build_matrix,
@@ -41,9 +45,20 @@ def main(argv: list[str] | None = None) -> int:
     trace_cmd.add_argument("--scenarios", default="results/verification.json")
     trace_cmd.add_argument("--tests", default="results/junit.xml")
     trace_cmd.add_argument("--out", default="docs/TRACEABILITY.md")
+    faults_cmd = sub.add_parser("faults", help="list the faults that can be injected")
+    faults_cmd.add_argument("--markdown", help="also write the catalogue to this Markdown file")
+    sweep_cmd = sub.add_parser("sweep", help="turn up one fault step by step to find its breaking point")
+    sweep_cmd.add_argument("scenario")
+    sweep_cmd.add_argument("--fault", required=True, help="fault type, e.g. control_delay")
+    sweep_cmd.add_argument("--param", required=True, help="the parameter to change, e.g. delay_ms")
+    sweep_cmd.add_argument("--values", required=True, help="comma-separated values, mildest first")
     args = parser.parse_args(argv)
     if args.command == "trace":
         return trace(args)
+    if args.command == "faults":
+        return list_faults(args)
+    if args.command == "sweep":
+        return run_sweep(args)
 
     try:
         scenarios = [load_scenario(p) for p in find_scenarios(args.paths)]
@@ -80,6 +95,36 @@ def main(argv: list[str] | None = None) -> int:
     bad = [r for r in results if not r.as_expected]
     print(f"\n{len(results) - len(bad)}/{len(results)} scenarios behaved as expected. Report: {args.report}")
     return 1 if bad else 0
+
+
+def list_faults(args: argparse.Namespace) -> int:
+    for cls in CATALOGUE.values():
+        params = ", ".join(f"{k}={p.default}" for k, p in cls.PARAMS.items())
+        print(f"{cls.SYSTEM:6} {cls.NAME:16} {cls.SUMMARY}\n{'':24}{params}")
+    if args.markdown:
+        Path(args.markdown).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.markdown).write_text(catalogue_markdown())
+        print(f"\nWrote {args.markdown}")
+    return 0
+
+
+def run_sweep(args: argparse.Namespace) -> int:
+    try:
+        scenario = load_scenario(args.scenario)
+        values = [float(v) for v in args.values.split(",")]
+        result = sweep(scenario, args.fault, args.param, values)
+    except (ScenarioError, ValueError) as err:
+        print(f"Sweep error: {err}", file=sys.stderr)
+        return 2
+    print(sweep_table(result))
+    limit, breaking = result.tolerance_limit, result.breaking_point
+    if breaking is None:
+        print(f"\nNo breaking point: every {args.param} value passed.")
+    else:
+        survived = "nothing passed" if limit is None else f"{args.param} = {limit:g}"
+        broken = ", ".join(breaking.broken)
+        print(f"\nTolerance limit: {survived}. Breaks at {breaking.value:g}: {broken}")
+    return 0
 
 
 def trace(args: argparse.Namespace) -> int:

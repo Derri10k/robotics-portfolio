@@ -51,6 +51,7 @@ jobs:
           python experiments/failures.py
           python experiments/fleet_sizing.py
           python experiments/cpp_benchmark.py
+          python experiments/fault_tolerance.py
           python experiments/build_fleet_report.py
           python experiments/build_report.py
       - name: Save experiment results

@@ -1,0 +1,16 @@
+name: Arm recovers when a motor cuts out for 100 ms
+system: arm
+description: >
+  Joint 2's motor delivers no torque for 100 ms in the middle of the move (a driver fault). The
+  arm drifts, and the controller must pull it back and still finish on target.
+tags: [arm, fault, actuators, transient]
+seeds: 1
+expect: pass
+faults:
+  - type: motor_dropout
+    joint: 2
+    start: 1.0
+    duration: 0.1
+requirements:
+  - max_error_deg <= 1.5
+  - final_error_deg <= 0.1

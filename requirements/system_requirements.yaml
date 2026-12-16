@@ -71,19 +71,21 @@ requirements:
 
   - id: ARM-ROB-02
     title: Holds a payload three times heavier with no steady error
-    text: With three times the normal gravity load, the arm must still end within 0.1 degrees of the goal. A controller without an integral term must be shown to fail this.
+    text: With three times the normal gravity load, the arm must still end within 0.1 degrees of the goal. If the load triples in the middle of a move, the arm must stay within 1.5 degrees of its path. A controller without an integral term must be shown to fail this.
     priority: must
     verified_by:
       - scenario:arm_heavy_payload
       - scenario:arm_pd_heavy_payload
+      - scenario:arm_payload_pickup
       - test:tests/test_pid.py::test_pd_leaves_steady_error_under_load_but_pid_removes_it
 
   - id: ARM-ROB-03
-    title: Reaches the goal with weakened motors
-    text: With motors delivering only 30% of the commanded torque, the arm must still end within 0.2 degrees of the goal.
+    title: Copes with weak or briefly failing motors
+    text: With motors delivering only 30% of the commanded torque, the arm must still end within 0.2 degrees of the goal. If one motor cuts out for 100 ms, the arm must stay within 1.5 degrees of its path and still finish on target.
     priority: should
     verified_by:
       - scenario:arm_weak_motor
+      - scenario:arm_motor_dropout
 
   - id: ARM-ROB-04
     title: Encoder calibration errors are visible in verification
@@ -91,6 +93,28 @@ requirements:
     priority: should
     verified_by:
       - scenario:arm_encoder_bias
+
+  - id: ARM-ROB-05
+    title: Rides through a short sensor dropout
+    text: If every joint reading freezes for up to 20 ms, the arm must stay within 1.5 degrees of its path. A longer freeze (100 ms) must be shown to throw the arm off course, because that is the case the stale-data watchdog (ARM-SAF-02) exists for.
+    priority: must
+    verified_by:
+      - scenario:arm_sensor_dropout
+      - scenario:arm_long_sensor_freeze
+
+  - id: ARM-ROB-06
+    title: One wild sensor reading does not disturb the arm
+    text: A single control step with a reading 0.2 rad wrong must not push the arm more than 1 degree off its path, and the torque kick it causes must stay within the 50 Nm limit.
+    priority: should
+    verified_by:
+      - scenario:arm_sensor_spike
+
+  - id: ARM-TIM-01
+    title: Stable with up to 10 ms of control latency
+    text: With torque commands arriving 10 ms late, the arm must track as well as it does with no delay (error within 1 degree, final error within 0.1 degrees).
+    priority: must
+    verified_by:
+      - scenario:arm_control_delay
 
   # --- Robot arm: safety ---------------------------------------------------------------------
   - id: ARM-SAF-01
@@ -166,6 +190,13 @@ requirements:
       - scenario:fleet_rush_hour_four_drop_offs
       - test:tests/test_fleet_sizing.py::test_more_drop_offs_deliver_more_when_stations_are_the_bottleneck
 
+  - id: FLT-PRF-03
+    title: The fleet catches up after a demand surge
+    text: After ten minutes at double the normal order rate, six robots must work through the queue by the end of the hour (at most 15 orders waiting), with no collisions.
+    priority: should
+    verified_by:
+      - scenario:fleet_demand_surge
+
   - id: FLT-ALC-01
     title: Orders go to the best robots
     text: Optimal allocation must find the lowest total travel cost and must never give an order to a robot whose battery cannot finish it.
@@ -182,6 +213,7 @@ requirements:
     verified_by:
       - scenario:fleet_breakdowns_recovery
       - scenario:fleet_breakdowns_no_recovery
+      - scenario:fleet_single_breakdown
       - test:tests/test_faults.py::test_broken_robot_freezes_goes_silent_and_is_repaired
       - test:tests/test_faults.py::test_recovery_hands_an_unpicked_order_to_the_queue
       - test:tests/test_faults.py::test_recovery_replans_robots_that_would_drive_into_the_broken_one

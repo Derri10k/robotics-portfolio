@@ -2,7 +2,7 @@
 
 _Generated on 2026-12-16 by `python -m verify trace`, from [the requirements](../requirements/system_requirements.yaml), [the scenario results](../results/verification.md) and the unit test results._
 
-**19/19 requirements verified**, by 11 scenarios and 47 unit tests.
+**23/23 requirements verified**, by 19 scenarios and 47 unit tests.
 
 A requirement is **VERIFIED** only when it has evidence and every piece of evidence passed. Negative scenarios (expected to FAIL) count as passing evidence when they fail as expected: they show the check would catch the problem.
 
@@ -14,9 +14,12 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [ARM-CTL-01](#arm-ctl-01) | The arm tracks a planned move accurately | must | 1 | 1 | VERIFIED |
 | [ARM-CTL-02](#arm-ctl-02) | Motor torque stays within its limit | must | 2 | 1 | VERIFIED |
 | [ARM-ROB-01](#arm-rob-01) | Robust to noisy joint sensors | must | 1 | 0 | VERIFIED |
-| [ARM-ROB-02](#arm-rob-02) | Holds a payload three times heavier with no steady error | must | 2 | 1 | VERIFIED |
-| [ARM-ROB-03](#arm-rob-03) | Reaches the goal with weakened motors | should | 1 | 0 | VERIFIED |
+| [ARM-ROB-02](#arm-rob-02) | Holds a payload three times heavier with no steady error | must | 3 | 1 | VERIFIED |
+| [ARM-ROB-03](#arm-rob-03) | Copes with weak or briefly failing motors | should | 2 | 0 | VERIFIED |
 | [ARM-ROB-04](#arm-rob-04) | Encoder calibration errors are visible in verification | should | 1 | 0 | VERIFIED |
+| [ARM-ROB-05](#arm-rob-05) | Rides through a short sensor dropout | must | 2 | 0 | VERIFIED |
+| [ARM-ROB-06](#arm-rob-06) | One wild sensor reading does not disturb the arm | should | 1 | 0 | VERIFIED |
+| [ARM-TIM-01](#arm-tim-01) | Stable with up to 10 ms of control latency | must | 1 | 0 | VERIFIED |
 | [ARM-SAF-01](#arm-saf-01) | Unsafe commands are rejected before they run | must | 0 | 6 | VERIFIED |
 | [ARM-SAF-02](#arm-saf-02) | The arm safe-stops when something goes wrong while moving | must | 0 | 5 | VERIFIED |
 | [FLT-NAV-01](#flt-nav-01) | Robots find the shortest route around shelves | must | 0 | 3 | VERIFIED |
@@ -24,8 +27,9 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [FLT-ENR-01](#flt-enr-01) | No robot runs out of battery | must | 2 | 3 | VERIFIED |
 | [FLT-PRF-01](#flt-prf-01) | Six robots keep up with 250 orders per hour | must | 1 | 1 | VERIFIED |
 | [FLT-PRF-02](#flt-prf-02) | Eight robots handle rush hour with four drop-offs | should | 1 | 1 | VERIFIED |
+| [FLT-PRF-03](#flt-prf-03) | The fleet catches up after a demand surge | should | 1 | 0 | VERIFIED |
 | [FLT-ALC-01](#flt-alc-01) | Orders go to the best robots | should | 0 | 2 | VERIFIED |
-| [FLT-REC-01](#flt-rec-01) | The fleet recovers from robot breakdowns | must | 2 | 3 | VERIFIED |
+| [FLT-REC-01](#flt-rec-01) | The fleet recovers from robot breakdowns | must | 3 | 3 | VERIFIED |
 | [FLT-CPP-01](#flt-cpp-01) | The C++ planner gives exactly the same answers as Python | must | 0 | 3 | VERIFIED |
 
 ## Evidence
@@ -94,21 +98,23 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 
 ### ARM-ROB-02
 
-**Holds a payload three times heavier with no steady error.** With three times the normal gravity load, the arm must still end within 0.1 degrees of the goal. A controller without an integral term must be shown to fail this.
+**Holds a payload three times heavier with no steady error.** With three times the normal gravity load, the arm must still end within 0.1 degrees of the goal. If the load triples in the middle of a move, the arm must stay within 1.5 degrees of its path. A controller without an integral term must be shown to fail this.
 
 | Evidence | Kind | Result |
 |---|---|---|
 | [arm_heavy_payload](../scenarios/arm_heavy_payload.yaml) | scenario | pass (expected PASS, got PASS) |
 | [arm_pd_heavy_payload](../scenarios/arm_pd_heavy_payload.yaml) | scenario | pass (expected FAIL, got FAIL) |
+| [arm_payload_pickup](../scenarios/arm_payload_pickup.yaml) | scenario | pass (expected PASS, got PASS) |
 | [`test_pd_leaves_steady_error_under_load_but_pid_removes_it`](../tests/test_pid.py) | test | pass |
 
 ### ARM-ROB-03
 
-**Reaches the goal with weakened motors.** With motors delivering only 30% of the commanded torque, the arm must still end within 0.2 degrees of the goal.
+**Copes with weak or briefly failing motors.** With motors delivering only 30% of the commanded torque, the arm must still end within 0.2 degrees of the goal. If one motor cuts out for 100 ms, the arm must stay within 1.5 degrees of its path and still finish on target.
 
 | Evidence | Kind | Result |
 |---|---|---|
 | [arm_weak_motor](../scenarios/arm_weak_motor.yaml) | scenario | pass (expected PASS, got PASS) |
+| [arm_motor_dropout](../scenarios/arm_motor_dropout.yaml) | scenario | pass (expected PASS, got PASS) |
 
 ### ARM-ROB-04
 
@@ -117,6 +123,31 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | Evidence | Kind | Result |
 |---|---|---|
 | [arm_encoder_bias](../scenarios/arm_encoder_bias.yaml) | scenario | pass (expected FAIL, got FAIL) |
+
+### ARM-ROB-05
+
+**Rides through a short sensor dropout.** If every joint reading freezes for up to 20 ms, the arm must stay within 1.5 degrees of its path. A longer freeze (100 ms) must be shown to throw the arm off course, because that is the case the stale-data watchdog (ARM-SAF-02) exists for.
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [arm_sensor_dropout](../scenarios/arm_sensor_dropout.yaml) | scenario | pass (expected PASS, got PASS) |
+| [arm_long_sensor_freeze](../scenarios/arm_long_sensor_freeze.yaml) | scenario | pass (expected FAIL, got FAIL) |
+
+### ARM-ROB-06
+
+**One wild sensor reading does not disturb the arm.** A single control step with a reading 0.2 rad wrong must not push the arm more than 1 degree off its path, and the torque kick it causes must stay within the 50 Nm limit.
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [arm_sensor_spike](../scenarios/arm_sensor_spike.yaml) | scenario | pass (expected PASS, got PASS) |
+
+### ARM-TIM-01
+
+**Stable with up to 10 ms of control latency.** With torque commands arriving 10 ms late, the arm must track as well as it does with no delay (error within 1 degree, final error within 0.1 degrees).
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [arm_control_delay](../scenarios/arm_control_delay.yaml) | scenario | pass (expected PASS, got PASS) |
 
 ### ARM-SAF-01
 
@@ -196,6 +227,14 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [fleet_rush_hour_four_drop_offs](../scenarios/fleet_rush_hour_four_drop_offs.yaml) | scenario | pass (expected PASS, got PASS) |
 | [`test_more_drop_offs_deliver_more_when_stations_are_the_bottleneck`](../tests/test_fleet_sizing.py) | test | pass |
 
+### FLT-PRF-03
+
+**The fleet catches up after a demand surge.** After ten minutes at double the normal order rate, six robots must work through the queue by the end of the hour (at most 15 orders waiting), with no collisions.
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [fleet_demand_surge](../scenarios/fleet_demand_surge.yaml) | scenario | pass (expected PASS, got PASS) |
+
 ### FLT-ALC-01
 
 **Orders go to the best robots.** Optimal allocation must find the lowest total travel cost and must never give an order to a robot whose battery cannot finish it.
@@ -213,6 +252,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 |---|---|---|
 | [fleet_breakdowns_recovery](../scenarios/fleet_breakdowns_recovery.yaml) | scenario | pass (expected PASS, got PASS) |
 | [fleet_breakdowns_no_recovery](../scenarios/fleet_breakdowns_no_recovery.yaml) | scenario | pass (expected FAIL, got FAIL) |
+| [fleet_single_breakdown](../scenarios/fleet_single_breakdown.yaml) | scenario | pass (expected PASS, got PASS) |
 | [`test_broken_robot_freezes_goes_silent_and_is_repaired`](../tests/test_faults.py) | test | pass |
 | [`test_recovery_hands_an_unpicked_order_to_the_queue`](../tests/test_faults.py) | test | pass |
 | [`test_recovery_replans_robots_that_would_drive_into_the_broken_one`](../tests/test_faults.py) | test | pass |

@@ -10,7 +10,7 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md) and [traceability matrix](docs/TRACEABILITY.md) |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md) and [fault tolerance limits](results/fault_tolerance.md) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
@@ -137,6 +137,7 @@ python scripts/animate_arm.py           # docs/arm_demo.gif
 python scripts/plot_six_dof.py          # 3D arm picture
 python experiments/ik_benchmark.py      # IK benchmark report
 python experiments/robustness.py        # noise and payload experiment
+python experiments/fault_tolerance.py   # fault severity sweeps (Verification Platform)
 python experiments/build_report.py      # docs/LAB_REPORT.md from all results
 python scripts/animate_arm.py --kp 20 --ki 0 --kd 0 --out wobbly.gif   # try your own gains
 ```
@@ -250,13 +251,27 @@ Some scenarios are **negative tests** (`expect: fail`): situations that should b
 | `verify/adapters.py` | Runs the arm or the fleet once with given parameters, faults and seed, and returns its metrics |
 | `verify/runner.py` | Runs every seed, checks each requirement, decides PASS or FAIL and writes the Markdown and JSON reports |
 | `verify/trace.py` | Builds the requirements traceability matrix: links each system requirement to the scenarios and tests that prove it |
+| `verify/faults.py` | The fault-injection library: 11 faults for the arm and the fleet, each with documented parameters and an optional time window |
+| `verify/sweep.py` | Severity sweeps: turns one fault up step by step to find where a requirement breaks |
 | `verify/__main__.py` | Command line, with exit codes for CI |
 
 ```bash
 python -m verify list scenarios/    # what will run
 python -m verify run scenarios/     # run them all and write results/verification.md
 python -m verify trace              # write the traceability matrix (after pytest and the scenarios)
+python -m verify faults             # list the faults that can be injected
+python -m verify sweep scenarios/arm_control_delay.yaml --fault control_delay --param delay_ms --values 0,10,20
 ```
+
+### Fault injection and tolerance limits
+
+The [fault catalogue](docs/FAULT_CATALOG.md) has 11 faults that scenarios can inject. For the arm, they cover sensors (noise, a calibration offset, a frozen reading, a one-off spike), actuators (weak motors, a motor cutting out), timing (late torque commands) and the environment (a heavier payload, even one picked up mid-move). For the fleet, they cover random or planned robot breakdowns and surges in demand. Arm faults can be given a start time and a duration, so a short glitch can be tested as well as a permanent fault.
+
+A **severity sweep** turns one fault up step by step until a requirement breaks. This shows how much margin the system has, beyond a simple pass or fail:
+
+![Requirement usage as each fault gets worse](results/fault_tolerance.png)
+
+Some of the limits found: the arm tolerates up to 16 ms of control latency and then goes unstable at 18 ms. It rides through a 20 ms sensor freeze, carries up to 3 times its normal payload, and still settles with motors at 30% strength. The fleet keeps up with robots breaking down every 15 minutes on average, and recovers from a 10-minute surge at double demand. Full results: [results/fault_tolerance.md](results/fault_tolerance.md).
 
 ### Requirements traceability
 
@@ -302,7 +317,7 @@ docs/                 images for this README
 - [ ] Verification Platform with CI
   - [x] Scenario files, requirement checks and a test runner with reports
   - [x] Requirements traceability matrix
-  - [ ] Fault-injection library for the arm and the fleet
+  - [x] Fault-injection library for the arm and the fleet
   - [ ] Property-based testing (Hypothesis)
   - [ ] Monte Carlo campaigns with confidence intervals
   - [ ] Regression baselines in CI

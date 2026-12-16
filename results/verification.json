@@ -1,5 +1,38 @@
 [
   {
+    "name": "Arm stays stable with 10 ms of control latency",
+    "file": "scenarios/arm_control_delay.yaml",
+    "system": "arm",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "max_error_deg <= 1",
+        "worst": 0.6260829018304134,
+        "passed": true
+      },
+      {
+        "requirement": "rms_error_deg <= 0.3",
+        "worst": 0.19363759890480212,
+        "passed": true
+      },
+      {
+        "requirement": "final_error_deg <= 0.1",
+        "worst": 0.0352291011254435,
+        "passed": true
+      }
+    ],
+    "runs": [
+      {
+        "max_error_deg": 0.6260829018304134,
+        "rms_error_deg": 0.19363759890480212,
+        "final_error_deg": 0.0352291011254435,
+        "peak_torque": 2.2433210938858155
+      }
+    ]
+  },
+  {
     "name": "Negative test: a miscalibrated encoder shifts the arm",
     "file": "scenarios/arm_encoder_bias.yaml",
     "system": "arm",
@@ -68,6 +101,57 @@
     ]
   },
   {
+    "name": "Negative test: a 100 ms sensor freeze throws the arm off course",
+    "file": "scenarios/arm_long_sensor_freeze.yaml",
+    "system": "arm",
+    "expect": "fail",
+    "verdict": "FAIL",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "max_error_deg <= 1.5",
+        "worst": 20.145320971584788,
+        "passed": false
+      }
+    ],
+    "runs": [
+      {
+        "max_error_deg": 20.145320971584788,
+        "rms_error_deg": 2.192109004692869,
+        "final_error_deg": 0.1345391538446521,
+        "peak_torque": 50.0
+      }
+    ]
+  },
+  {
+    "name": "Arm recovers when a motor cuts out for 100 ms",
+    "file": "scenarios/arm_motor_dropout.yaml",
+    "system": "arm",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "max_error_deg <= 1.5",
+        "worst": 0.807259970643906,
+        "passed": true
+      },
+      {
+        "requirement": "final_error_deg <= 0.1",
+        "worst": 0.03546698984065914,
+        "passed": true
+      }
+    ],
+    "runs": [
+      {
+        "max_error_deg": 0.807259970643906,
+        "rms_error_deg": 0.2062339332065162,
+        "final_error_deg": 0.03546698984065914,
+        "peak_torque": 5.87882478380849
+      }
+    ]
+  },
+  {
     "name": "Arm tracks a fast move with no faults",
     "file": "scenarios/arm_nominal.yaml",
     "system": "arm",
@@ -118,6 +202,39 @@
     ]
   },
   {
+    "name": "Arm absorbs a payload picked up in the middle of a move",
+    "file": "scenarios/arm_payload_pickup.yaml",
+    "system": "arm",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "max_error_deg <= 1.5",
+        "worst": 0.997088639552043,
+        "passed": true
+      },
+      {
+        "requirement": "final_error_deg <= 0.2",
+        "worst": 0.1542653008354974,
+        "passed": true
+      },
+      {
+        "requirement": "peak_torque <= 50",
+        "worst": 4.979950890880282,
+        "passed": true
+      }
+    ],
+    "runs": [
+      {
+        "max_error_deg": 0.997088639552043,
+        "rms_error_deg": 0.3719695477029086,
+        "final_error_deg": 0.1542653008354974,
+        "peak_torque": 4.979950890880282
+      }
+    ]
+  },
+  {
     "name": "Negative test: PD controller cannot hold a heavy payload",
     "file": "scenarios/arm_pd_heavy_payload.yaml",
     "system": "arm",
@@ -154,6 +271,39 @@
         "rms_error_deg": 3.1668116006776184,
         "final_error_deg": 4.2971834707762575,
         "peak_torque": 5.737316671718171
+      }
+    ]
+  },
+  {
+    "name": "Arm rides through a 20 ms sensor dropout",
+    "file": "scenarios/arm_sensor_dropout.yaml",
+    "system": "arm",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "max_error_deg <= 1.5",
+        "worst": 0.8465411585272841,
+        "passed": true
+      },
+      {
+        "requirement": "final_error_deg <= 0.1",
+        "worst": 0.044032019314935195,
+        "passed": true
+      },
+      {
+        "requirement": "peak_torque <= 50",
+        "worst": 22.37752012701352,
+        "passed": true
+      }
+    ],
+    "runs": [
+      {
+        "max_error_deg": 0.8465411585272841,
+        "rms_error_deg": 0.20477075380640278,
+        "final_error_deg": 0.044032019314935195,
+        "peak_torque": 22.37752012701352
       }
     ]
   },
@@ -216,6 +366,39 @@
         "rms_error_deg": 0.231060886936666,
         "final_error_deg": 0.04657438970291981,
         "peak_torque": 17.59345230342851
+      }
+    ]
+  },
+  {
+    "name": "One wild sensor reading does not disturb the arm",
+    "file": "scenarios/arm_sensor_spike.yaml",
+    "system": "arm",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "max_error_deg <= 1",
+        "worst": 0.6272252020920003,
+        "passed": true
+      },
+      {
+        "requirement": "final_error_deg <= 0.1",
+        "worst": 0.03542697823997483,
+        "passed": true
+      },
+      {
+        "requirement": "peak_torque <= 50",
+        "worst": 29.89325986476013,
+        "passed": true
+      }
+    ],
+    "runs": [
+      {
+        "max_error_deg": 0.6272252020920003,
+        "rms_error_deg": 0.19564119090519394,
+        "final_error_deg": 0.03542697823997483,
+        "peak_torque": 29.89325986476013
       }
     ]
   },
@@ -380,6 +563,83 @@
         "p95_wait_s": 147,
         "backlog": 0,
         "utilisation": 0.532962962962963
+      }
+    ]
+  },
+  {
+    "name": "Fleet catches up after a 10-minute surge at double demand",
+    "file": "scenarios/fleet_demand_surge.yaml",
+    "system": "fleet",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "collisions == 0",
+        "worst": 0,
+        "passed": true
+      },
+      {
+        "requirement": "stranded == 0",
+        "worst": 0,
+        "passed": true
+      },
+      {
+        "requirement": "backlog <= 15",
+        "worst": 6,
+        "passed": true
+      }
+    ],
+    "runs": [
+      {
+        "delivered": 289,
+        "delivered_per_hour": 289.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 127.79584775086505,
+        "p95_wait_s": 513,
+        "backlog": 6,
+        "utilisation": 0.6837037037037037
+      },
+      {
+        "delivered": 291,
+        "delivered_per_hour": 291.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 216.84536082474227,
+        "p95_wait_s": 970,
+        "backlog": 4,
+        "utilisation": 0.7276851851851852
+      },
+      {
+        "delivered": 284,
+        "delivered_per_hour": 284.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 204.64084507042253,
+        "p95_wait_s": 929,
+        "backlog": 4,
+        "utilisation": 0.6962037037037037
+      },
+      {
+        "delivered": 286,
+        "delivered_per_hour": 286.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 156.3181818181818,
+        "p95_wait_s": 609,
+        "backlog": 0,
+        "utilisation": 0.6738888888888889
+      },
+      {
+        "delivered": 284,
+        "delivered_per_hour": 284.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 103.49295774647888,
+        "p95_wait_s": 333,
+        "backlog": 0,
+        "utilisation": 0.6385648148148149
       }
     ]
   },
@@ -566,6 +826,88 @@
         "p95_wait_s": 27,
         "backlog": 3,
         "utilisation": 0.5603125
+      }
+    ]
+  },
+  {
+    "name": "Fleet works around one robot breaking at the busiest time",
+    "file": "scenarios/fleet_single_breakdown.yaml",
+    "system": "fleet",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "requirements": [
+      {
+        "requirement": "collisions == 0",
+        "worst": 0,
+        "passed": true
+      },
+      {
+        "requirement": "stranded == 0",
+        "worst": 0,
+        "passed": true
+      },
+      {
+        "requirement": "delivered_per_hour >= 220",
+        "worst": 233.0,
+        "passed": true
+      },
+      {
+        "requirement": "backlog <= 15",
+        "worst": 9,
+        "passed": true
+      }
+    ],
+    "runs": [
+      {
+        "delivered": 243,
+        "delivered_per_hour": 243.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 55.11934156378601,
+        "p95_wait_s": 35,
+        "backlog": 9,
+        "utilisation": 0.5268981481481482
+      },
+      {
+        "delivered": 258,
+        "delivered_per_hour": 258.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 78.50387596899225,
+        "p95_wait_s": 119,
+        "backlog": 1,
+        "utilisation": 0.5929166666666666
+      },
+      {
+        "delivered": 243,
+        "delivered_per_hour": 243.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 60.1522633744856,
+        "p95_wait_s": 63,
+        "backlog": 0,
+        "utilisation": 0.5150925925925925
+      },
+      {
+        "delivered": 237,
+        "delivered_per_hour": 237.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 59.40928270042194,
+        "p95_wait_s": 61,
+        "backlog": 0,
+        "utilisation": 0.5019444444444444
+      },
+      {
+        "delivered": 233,
+        "delivered_per_hour": 233.0,
+        "collisions": 0,
+        "stranded": 0,
+        "mean_order_time_s": 134.12875536480686,
+        "p95_wait_s": 510,
+        "backlog": 4,
+        "utilisation": 0.6332407407407408
       }
     ]
   }

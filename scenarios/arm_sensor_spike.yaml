@@ -1,0 +1,18 @@
+name: One wild sensor reading does not disturb the arm
+system: arm
+description: >
+  For a single 1 ms control step, joint 1 reads 0.2 rad (11 degrees) wrong. The derivative term
+  reacts with a short torque kick, which must stay within the motor limit and must not push the
+  arm off its path.
+tags: [arm, fault, sensors, transient]
+seeds: 1
+expect: pass
+faults:
+  - type: sensor_spike
+    size: 0.2
+    joint: 1
+    start: 1.0
+requirements:
+  - max_error_deg <= 1.0
+  - final_error_deg <= 0.1
+  - peak_torque <= 50

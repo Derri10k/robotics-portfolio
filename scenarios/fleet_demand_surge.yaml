@@ -1,0 +1,21 @@
+name: Fleet catches up after a 10-minute surge at double demand
+system: fleet
+description: >
+  Twenty minutes in, orders arrive twice as fast for ten minutes (500 per hour instead of 250).
+  Waiting times rise during the surge, but the fleet must work through the queue by the end of
+  the hour, safely.
+tags: [fleet, fault, demand]
+seeds: 5
+expect: pass
+params:
+  robots: 6
+  orders_per_hour: 250
+faults:
+  - type: demand_surge
+    factor: 2
+    start: 1200
+    duration: 600
+requirements:
+  - collisions == 0
+  - stranded == 0
+  - backlog <= 15

@@ -1,0 +1,16 @@
+name: Arm stays stable with 10 ms of control latency
+system: arm
+description: >
+  Every torque command reaches the motors 10 ms late (a slow network or a busy computer).
+  Delay eats into the stability margin of a feedback loop; at 10 ms the arm must still track
+  as well as it does with no delay.
+tags: [arm, fault, timing]
+seeds: 1
+expect: pass
+faults:
+  - type: control_delay
+    delay_ms: 10
+requirements:
+  - max_error_deg <= 1.0
+  - rms_error_deg <= 0.3
+  - final_error_deg <= 0.1

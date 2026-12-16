@@ -1,0 +1,16 @@
+name: Arm absorbs a payload picked up in the middle of a move
+system: arm
+description: >
+  Halfway through the move the gravity load suddenly triples, as if the gripper had just closed
+  on a heavy object. The arm must stay close to its path and settle on the goal.
+tags: [arm, fault, payload, transient]
+seeds: 1
+expect: pass
+faults:
+  - type: payload
+    scale: 3
+    start: 1.5
+requirements:
+  - max_error_deg <= 1.5
+  - final_error_deg <= 0.2
+  - peak_torque <= 50
