@@ -88,6 +88,14 @@ jobs:
         run: python -m verify trace
       - name: Check that no metric got worse than the accepted baseline
         run: python -m verify baseline check
+      - name: Build the verification dashboard
+        if: always()
+        run: python -m verify dashboard
+      - name: Prepare the dashboard for GitHub Pages
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: results/dashboard
       - name: Show the reports on the run's summary page
         if: always()
         run: |
@@ -108,7 +116,28 @@ jobs:
             results/montecarlo.json
             results/montecarlo.png
             results/regression.md
+            results/dashboard/index.html
             docs/TRACEABILITY.md
+
+  dashboard:
+    name: Publish the verification dashboard
+    # Publishes even when verification failed: the dashboard then shows what broke.
+    needs: verification
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
 
   ros2:
     name: ROS 2 Jazzy smoke test

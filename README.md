@@ -10,7 +10,7 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md), [property-based testing](docs/PROPERTY_TESTING.md), [Monte Carlo campaigns](results/montecarlo.md) and [regression baselines](results/regression.md) |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md), [property-based testing](docs/PROPERTY_TESTING.md), [Monte Carlo campaigns](results/montecarlo.md), [regression baselines](results/regression.md) and the [live verification dashboard](https://derri10k.github.io/robotics-portfolio/) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
@@ -228,6 +228,8 @@ python experiments/cpp_benchmark.py        # C++ vs Python
 
 ## Verification Platform
 
+**[Open the live verification dashboard](https://derri10k.github.io/robotics-portfolio/)**, rebuilt by CI on every push.
+
 The third project tests the first two automatically. Each test is a **scenario**: a short YAML file that sets up the arm or the fleet, injects faults on purpose, and lists the **requirements** that must hold in every run, such as `collisions == 0` or `final_error_deg <= 0.1`. The runner executes each scenario over several random seeds, checks every requirement and writes a [verification report](results/verification.md). CI runs every scenario on each push and fails the build if any scenario behaves differently than expected.
 
 ```yaml
@@ -255,6 +257,7 @@ Some scenarios are **negative tests** (`expect: fail`): situations that should b
 | `verify/sweep.py` | Severity sweeps: turns one fault up step by step to find where a requirement breaks |
 | `verify/montecarlo.py` | Monte Carlo campaigns: hundreds of runs under random conditions, judged with confidence bounds |
 | `verify/baseline.py` | Regression baselines: compares every metric with the last accepted version and fails CI if one got worse |
+| `verify/dashboard.py` | The verification dashboard: every result on one self-contained web page |
 | `verify/__main__.py` | Command line, with exit codes for CI |
 
 ```bash
@@ -264,6 +267,7 @@ python -m verify trace              # write the traceability matrix (after pytes
 python -m verify faults             # list the faults that can be injected
 python -m verify campaign campaigns/   # Monte Carlo campaigns (about 1 minute)
 python -m verify baseline check       # has any metric got worse than the accepted baseline?
+python -m verify dashboard            # every result on one web page: results/dashboard/index.html
 python -m verify sweep scenarios/arm_control_delay.yaml --fault control_delay --param delay_ms --values 0,10,20
 ```
 
@@ -305,6 +309,14 @@ When a change is worse on purpose, such as a safer but slower planner, accept it
 ```bash
 python -m verify baseline check    # compare the latest results with the baseline
 python -m verify baseline update   # accept the latest results as the new baseline
+```
+
+### Verification dashboard
+
+The [verification dashboard](https://derri10k.github.io/robotics-portfolio/) puts every result on one page: a verdict for the commit, the status of all 27 requirements with their evidence, every scenario with a bar showing how much of each limit it used, each Monte Carlo target drawn as an estimate with its confidence range against the target line, the regression check, and the fault tolerance limits. CI builds it on every push and publishes it with GitHub Pages, even when something fails, so the page always shows the latest state, red or green. It is one self-contained HTML file, with no internet or JavaScript libraries needed, and it follows the system's light or dark mode. It is also saved with each CI run as part of the `verification-report` download.
+
+```bash
+python -m verify dashboard   # then open results/dashboard/index.html in a browser
 ```
 
 ### Property-based testing
@@ -364,5 +376,5 @@ docs/                 images for this README
   - [x] Property-based testing (Hypothesis)
   - [x] Monte Carlo campaigns with confidence intervals
   - [x] Regression baselines in CI
-  - [ ] HTML verification dashboard
+  - [x] HTML verification dashboard
   - [ ] ROS 2 launch tests and final wrap-up

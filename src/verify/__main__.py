@@ -8,6 +8,7 @@
     python -m verify campaign campaigns/            Monte Carlo campaigns, judged with confidence intervals
     python -m verify baseline check                 has any metric got worse than the accepted baseline?
     python -m verify baseline update                accept the latest results as the new baseline
+    python -m verify dashboard                      every result on one web page (results/dashboard/)
     python -m verify sweep FILE --fault F --param P --values 1,2,3   find a fault's breaking point
 
 Exit code 0 if every scenario behaved as expected, 1 if not, so CI goes red on a failure.
@@ -16,6 +17,7 @@ Exit code 0 if every scenario behaved as expected, 1 if not, so CI goes red on a
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -27,6 +29,7 @@ from verify.baseline import (
     regression_markdown,
     write_baseline,
 )
+from verify.dashboard import build_dashboard, junit_totals
 from verify.faults import CATALOGUE, catalogue_markdown
 from verify.montecarlo import find_campaigns, load_campaign, run_campaign, write_campaign_reports
 from verify.runner import run_scenario, write_reports
@@ -79,7 +82,17 @@ def main(argv: list[str] | None = None) -> int:
     base_cmd.add_argument("--baseline", default="baselines/metrics.json")
     base_cmd.add_argument("--policy", default="baselines/policy.yaml")
     base_cmd.add_argument("--report", default="results/regression.md")
+    dash_cmd = sub.add_parser("dashboard", help="write the HTML verification dashboard")
+    dash_cmd.add_argument("--requirements", default="requirements/system_requirements.yaml")
+    dash_cmd.add_argument("--scenarios", default="results/verification.json")
+    dash_cmd.add_argument("--campaigns", default="results/montecarlo.json")
+    dash_cmd.add_argument("--tests", default="results/junit.xml")
+    dash_cmd.add_argument("--baseline", default="baselines/metrics.json")
+    dash_cmd.add_argument("--policy", default="baselines/policy.yaml")
+    dash_cmd.add_argument("--out", default="results/dashboard/index.html")
     args = parser.parse_args(argv)
+    if args.command == "dashboard":
+        return dashboard(args)
     if args.command == "baseline":
         return run_baseline(args)
     if args.command == "campaign":
@@ -223,6 +236,38 @@ def run_baseline(args: argparse.Namespace) -> int:
     worse = sum(c.status == "REGRESSION" for c in changes)
     print(f"\n{len(changes)} metrics compared, {worse} got worse. Report: {report}")
     return 1 if worse else 0
+
+
+def dashboard(args: argparse.Namespace) -> int:
+    try:
+        requirements = load_requirements(args.requirements)
+    except ScenarioError as err:
+        print(f"Requirements error: {err}", file=sys.stderr)
+        return 2
+    scenario_path, campaign_path = Path(args.scenarios), Path(args.campaigns)
+    scenarios = json.loads(scenario_path.read_text()) if scenario_path.exists() else []
+    campaigns = json.loads(campaign_path.read_text()) if campaign_path.exists() else []
+    if not scenarios and not campaigns:
+        print("No results yet. Run the scenarios and campaigns first.", file=sys.stderr)
+        return 2
+    by_name = load_scenario_results(scenario_path)
+    by_name.update(load_scenario_results(campaign_path, prefix="campaign:"))
+    tests = load_test_results(args.tests)
+    rows = build_matrix(requirements, by_name, tests)
+    changes = None
+    if Path(args.baseline).exists():
+        default, rules = load_policy(Path(args.policy))
+        current = collect_metrics(scenario_path, campaign_path)
+        changes = compare(current, read_baseline(Path(args.baseline)), default, rules)
+    images = [
+        (Path("results/fault_tolerance.png"), "How much of each requirement is used as a fault gets worse")
+    ]
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    totals = junit_totals(Path(args.tests))
+    out.write_text(build_dashboard(rows, scenarios, campaigns, totals, changes, images))
+    print(f"Dashboard written to {out}. Open it in a web browser.")
+    return 0
 
 
 def trace(args: argparse.Namespace) -> int:
