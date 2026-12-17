@@ -1,37 +1,39 @@
 # Requirements traceability matrix
 
-_Generated on 2026-12-17 by `python -m verify trace`, from [the requirements](../requirements/system_requirements.yaml), [the scenario results](../results/verification.md) and the unit test results._
+_Generated on 2026-12-17 by `python -m verify trace`, from [the requirements](../requirements/system_requirements.yaml), [the scenario results](../results/verification.md), [the Monte Carlo campaign results](../results/montecarlo.md) and the unit test results._
 
-**24/24 requirements verified**, by 19 scenarios and 66 unit tests.
+**26/26 requirements verified**, by 19 scenarios, 4 Monte Carlo campaigns and 66 unit tests.
 
-A requirement is **VERIFIED** only when it has evidence and every piece of evidence passed. Negative scenarios (expected to FAIL) count as passing evidence when they fail as expected: they show the check would catch the problem.
+A requirement is **VERIFIED** only when it has evidence and every piece of evidence passed. Negative scenarios and campaigns (expected to FAIL) count as passing evidence when they fail as expected: they show the check would catch the problem.
 
-| ID | Requirement | Priority | Scenarios | Tests | Status |
-|---|---|---|---|---|---|
-| [ARM-KIN-01](#arm-kin-01) | Forward kinematics is exact | must | 0 | 7 | VERIFIED |
-| [ARM-KIN-02](#arm-kin-02) | Inverse kinematics reaches the target or refuses it | must | 0 | 8 | VERIFIED |
-| [ARM-TRJ-01](#arm-trj-01) | Planned moves start and stop smoothly | must | 0 | 4 | VERIFIED |
-| [ARM-CTL-01](#arm-ctl-01) | The arm tracks a planned move accurately | must | 1 | 1 | VERIFIED |
-| [ARM-CTL-02](#arm-ctl-02) | Motor torque stays within its limit | must | 2 | 2 | VERIFIED |
-| [ARM-ROB-01](#arm-rob-01) | Robust to noisy joint sensors | must | 1 | 0 | VERIFIED |
-| [ARM-ROB-02](#arm-rob-02) | Holds a payload three times heavier with no steady error | must | 3 | 1 | VERIFIED |
-| [ARM-ROB-03](#arm-rob-03) | Copes with weak or briefly failing motors | should | 2 | 0 | VERIFIED |
-| [ARM-ROB-04](#arm-rob-04) | Encoder calibration errors are visible in verification | should | 1 | 0 | VERIFIED |
-| [ARM-ROB-05](#arm-rob-05) | Rides through a short sensor dropout | must | 2 | 0 | VERIFIED |
-| [ARM-ROB-06](#arm-rob-06) | One wild sensor reading does not disturb the arm | should | 1 | 0 | VERIFIED |
-| [ARM-TIM-01](#arm-tim-01) | Stable with up to 10 ms of control latency | must | 1 | 0 | VERIFIED |
-| [ARM-SAF-01](#arm-saf-01) | Unsafe commands are rejected before they run | must | 0 | 7 | VERIFIED |
-| [ARM-SAF-02](#arm-saf-02) | The arm safe-stops when something goes wrong while moving | must | 0 | 6 | VERIFIED |
-| [FLT-NAV-01](#flt-nav-01) | Robots find the shortest route around shelves | must | 0 | 5 | VERIFIED |
-| [FLT-SAF-01](#flt-saf-01) | Robots never collide under traffic control | must | 3 | 5 | VERIFIED |
-| [FLT-ENR-01](#flt-enr-01) | No robot runs out of battery | must | 2 | 5 | VERIFIED |
-| [FLT-PRF-01](#flt-prf-01) | Six robots keep up with 250 orders per hour | must | 1 | 1 | VERIFIED |
-| [FLT-PRF-02](#flt-prf-02) | Eight robots handle rush hour with four drop-offs | should | 1 | 1 | VERIFIED |
-| [FLT-PRF-03](#flt-prf-03) | The fleet catches up after a demand surge | should | 1 | 0 | VERIFIED |
-| [FLT-ALC-01](#flt-alc-01) | Orders go to the best robots | should | 0 | 3 | VERIFIED |
-| [FLT-REC-01](#flt-rec-01) | The fleet recovers from robot breakdowns | must | 3 | 3 | VERIFIED |
-| [FLT-CPP-01](#flt-cpp-01) | The C++ planner gives exactly the same answers as Python | must | 0 | 4 | VERIFIED |
-| [VER-INP-01](#ver-inp-01) | Bad test files are rejected with a clear message | must | 0 | 4 | VERIFIED |
+| ID | Requirement | Priority | Scenarios | Campaigns | Tests | Status |
+|---|---|---|---|---|---|---|
+| [ARM-KIN-01](#arm-kin-01) | Forward kinematics is exact | must | 0 | 0 | 7 | VERIFIED |
+| [ARM-KIN-02](#arm-kin-02) | Inverse kinematics reaches the target or refuses it | must | 0 | 0 | 8 | VERIFIED |
+| [ARM-TRJ-01](#arm-trj-01) | Planned moves start and stop smoothly | must | 0 | 0 | 4 | VERIFIED |
+| [ARM-CTL-01](#arm-ctl-01) | The arm tracks a planned move accurately | must | 1 | 0 | 1 | VERIFIED |
+| [ARM-CTL-02](#arm-ctl-02) | Motor torque stays within its limit | must | 2 | 0 | 2 | VERIFIED |
+| [ARM-ROB-01](#arm-rob-01) | Robust to noisy joint sensors | must | 1 | 0 | 0 | VERIFIED |
+| [ARM-ROB-02](#arm-rob-02) | Holds a payload three times heavier with no steady error | must | 3 | 0 | 1 | VERIFIED |
+| [ARM-ROB-03](#arm-rob-03) | Copes with weak or briefly failing motors | should | 2 | 0 | 0 | VERIFIED |
+| [ARM-ROB-04](#arm-rob-04) | Encoder calibration errors are visible in verification | should | 1 | 0 | 0 | VERIFIED |
+| [ARM-ROB-05](#arm-rob-05) | Rides through a short sensor dropout | must | 2 | 0 | 0 | VERIFIED |
+| [ARM-ROB-06](#arm-rob-06) | One wild sensor reading does not disturb the arm | should | 1 | 0 | 0 | VERIFIED |
+| [ARM-TIM-01](#arm-tim-01) | Stable with up to 10 ms of control latency | must | 1 | 0 | 0 | VERIFIED |
+| [ARM-REL-01](#arm-rel-01) | Reliable across random moves, payloads and sensor noise | must | 0 | 1 | 0 | VERIFIED |
+| [ARM-SAF-01](#arm-saf-01) | Unsafe commands are rejected before they run | must | 0 | 0 | 7 | VERIFIED |
+| [ARM-SAF-02](#arm-saf-02) | The arm safe-stops when something goes wrong while moving | must | 0 | 0 | 6 | VERIFIED |
+| [FLT-NAV-01](#flt-nav-01) | Robots find the shortest route around shelves | must | 0 | 0 | 5 | VERIFIED |
+| [FLT-SAF-01](#flt-saf-01) | Robots never collide under traffic control | must | 3 | 0 | 5 | VERIFIED |
+| [FLT-ENR-01](#flt-enr-01) | No robot runs out of battery | must | 2 | 0 | 5 | VERIFIED |
+| [FLT-PRF-01](#flt-prf-01) | Six robots keep up with 250 orders per hour | must | 1 | 0 | 1 | VERIFIED |
+| [FLT-PRF-02](#flt-prf-02) | Eight robots handle rush hour with four drop-offs | should | 1 | 2 | 1 | VERIFIED |
+| [FLT-PRF-03](#flt-prf-03) | The fleet catches up after a demand surge | should | 1 | 0 | 0 | VERIFIED |
+| [FLT-REL-01](#flt-rel-01) | Reliable through a working day | must | 0 | 1 | 0 | VERIFIED |
+| [FLT-ALC-01](#flt-alc-01) | Orders go to the best robots | should | 0 | 0 | 3 | VERIFIED |
+| [FLT-REC-01](#flt-rec-01) | The fleet recovers from robot breakdowns | must | 3 | 0 | 3 | VERIFIED |
+| [FLT-CPP-01](#flt-cpp-01) | The C++ planner gives exactly the same answers as Python | must | 0 | 0 | 4 | VERIFIED |
+| [VER-INP-01](#ver-inp-01) | Bad test files are rejected with a clear message | must | 0 | 0 | 4 | VERIFIED |
 
 ## Evidence
 
@@ -156,6 +158,14 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 |---|---|---|
 | [arm_control_delay](../scenarios/arm_control_delay.yaml) | scenario | pass (expected PASS, got PASS) |
 
+### ARM-REL-01
+
+**Reliable across random moves, payloads and sensor noise.** Over random goals, payloads from 1 to 3 times normal and encoder noise up to 0.004 rad, at least 95% of moves must track within 2 degrees, settle within 0.3 degrees and stay inside the torque limit, shown with 95% confidence.
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [arm_random_moves](../campaigns/arm_random_moves.yaml) | campaign | pass (expected PASS, got PASS) |
+
 ### ARM-SAF-01
 
 **Unsafe commands are rejected before they run.** A trajectory must be rejected if it breaks a joint limit or speed limit, contains NaN, jumps suddenly, or puts the tool below the table.
@@ -235,11 +245,13 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 
 ### FLT-PRF-02
 
-**Eight robots handle rush hour with four drop-offs.** At 450 orders per hour, eight robots with four drop-off stations must deliver at least 400 per hour, with 95% of orders picked up within 120 seconds.
+**Eight robots handle rush hour with four drop-offs.** At 450 orders per hour, eight robots with four drop-off stations must deliver at least 400 per hour, with 95% of orders picked up within 120 seconds. Across random rush hours of 380 to 500 orders per hour, at least 95% must end with the queue under control (95% confidence), and the same rush hour with only two stations must be shown to fail.
 
 | Evidence | Kind | Result |
 |---|---|---|
 | [fleet_rush_hour_four_drop_offs](../scenarios/fleet_rush_hour_four_drop_offs.yaml) | scenario | pass (expected PASS, got PASS) |
+| [fleet_rush_hour](../campaigns/fleet_rush_hour.yaml) | campaign | pass (expected PASS, got PASS) |
+| [fleet_rush_hour_two_drop_offs](../campaigns/fleet_rush_hour_two_drop_offs.yaml) | campaign | pass (expected FAIL, got FAIL) |
 | [`test_more_drop_offs_deliver_more_when_stations_are_the_bottleneck`](../tests/test_fleet_sizing.py) | test | pass |
 
 ### FLT-PRF-03
@@ -249,6 +261,14 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | Evidence | Kind | Result |
 |---|---|---|
 | [fleet_demand_surge](../scenarios/fleet_demand_surge.yaml) | scenario | pass (expected PASS, got PASS) |
+
+### FLT-REL-01
+
+**Reliable through a working day.** Over random hours with 150 to 300 orders per hour and random breakdowns, at least 90% of hours must have no more than 2 collisions, no robot running flat and fewer than 20 orders left waiting, shown with 95% confidence.
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [fleet_working_day](../campaigns/fleet_working_day.yaml) | campaign | pass (expected PASS, got PASS) |
 
 ### FLT-ALC-01
 

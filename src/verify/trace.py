@@ -3,6 +3,7 @@
 Inputs:
     requirements/system_requirements.yaml   the requirements, each with its evidence
     results/verification.json               scenario results  (python -m verify run scenarios/)
+    results/montecarlo.json                 campaign results  (python -m verify campaign campaigns/)
     results/junit.xml                       unit test results (python -m pytest)
 
 Output: a traceability matrix (docs/TRACEABILITY.md), one row per requirement:
@@ -49,8 +50,8 @@ class SystemRequirement:
 
 @dataclass
 class Evidence:
-    kind: str  # "scenario" or "test"
-    ref: str  # scenario file name or pytest test id
+    kind: str  # "scenario", "campaign" or "test"
+    ref: str  # scenario or campaign file name, or pytest test id
     result: str  # pass, FAIL, missing or skipped
     note: str = ""
 
@@ -102,18 +103,23 @@ def load_requirements(path: str | Path) -> list[SystemRequirement]:
                 f"{where}: verified_by must be a list, one evidence per line starting with '- '"
             )
         for ref in refs:
-            if not isinstance(ref, str) or not ref.startswith(("scenario:", "test:")):
-                raise ScenarioError(f"{where}: evidence {ref!r} must start with 'scenario:' or 'test:'")
+            if not isinstance(ref, str) or not ref.startswith(("scenario:", "campaign:", "test:")):
+                raise ScenarioError(
+                    f"{where}: evidence {ref!r} must start with 'scenario:', 'campaign:' or 'test:'"
+                )
         found.append(SystemRequirement(req_id, str(item["title"]), str(item["text"]), item["priority"], refs))
     return found
 
 
-def load_scenario_results(path: str | Path) -> dict[str, dict]:
-    """Scenario results by file name without '.yaml', e.g. 'fleet_nominal'."""
+def load_scenario_results(path: str | Path, prefix: str = "") -> dict[str, dict]:
+    """Scenario (or campaign) results by file name without '.yaml', e.g. 'fleet_nominal'.
+
+    Campaign results are loaded with prefix 'campaign:', so both can share one dict.
+    """
     path = Path(path)
     if not path.exists():
         return {}
-    return {Path(r["file"]).stem: r for r in json.loads(path.read_text())}
+    return {prefix + Path(r["file"]).stem: r for r in json.loads(path.read_text())}
 
 
 def load_test_results(path: str | Path) -> dict[str, str]:
@@ -143,10 +149,10 @@ def load_test_results(path: str | Path) -> dict[str, str]:
 
 def _evidence(ref: str, scenarios: dict[str, dict], tests: dict[str, str]) -> Evidence:
     kind, _, name = ref.partition(":")
-    if kind == "scenario":
-        result = scenarios.get(name)
+    if kind in ("scenario", "campaign"):
+        result = scenarios.get(name if kind == "scenario" else ref)
         if result is None:
-            return Evidence(kind, name, MISSING, "no result: check the file name, then run the scenarios")
+            return Evidence(kind, name, MISSING, f"no result: check the file name, then run the {kind}s")
         note = f"expected {result['expect'].upper()}, got {result['verdict']}"
         return Evidence(kind, name, PASS if result["as_expected"] else FAIL, note)
     outcome = tests.get(name)
@@ -162,7 +168,7 @@ def build_matrix(
 
 
 def untraced_scenarios(rows: list[TraceRow], scenarios: dict[str, dict]) -> list[str]:
-    linked = {e.ref for row in rows for e in row.evidence if e.kind == "scenario"}
+    linked = {e.ref if e.kind == "scenario" else f"campaign:{e.ref}" for row in rows for e in row.evidence}
     return sorted(set(scenarios) - linked)
 
 
@@ -172,8 +178,8 @@ def blocking(rows: list[TraceRow]) -> list[TraceRow]:
 
 
 def _link(e: Evidence) -> str:
-    if e.kind == "scenario":
-        return f"[{e.ref}](../scenarios/{e.ref}.yaml)"
+    if e.kind in ("scenario", "campaign"):
+        return f"[{e.ref}](../{e.kind}s/{e.ref}.yaml)"
     file, _, name = e.ref.partition("::")
     return f"[`{name}`](../{file})"
 
@@ -181,34 +187,37 @@ def _link(e: Evidence) -> str:
 def traceability_markdown(rows: list[TraceRow], untraced: list[str]) -> str:
     counts = Counter(r.status for r in rows)
     n_scen = len({e.ref for r in rows for e in r.evidence if e.kind == "scenario"})
+    n_camp = len({e.ref for r in rows for e in r.evidence if e.kind == "campaign"})
     n_test = len({e.ref for r in rows for e in r.evidence if e.kind == "test"})
     lines = [
         "# Requirements traceability matrix",
         "",
         f"_Generated on {date.today().isoformat()} by `python -m verify trace`, from "
         "[the requirements](../requirements/system_requirements.yaml), "
-        "[the scenario results](../results/verification.md) and the unit test results._",
+        "[the scenario results](../results/verification.md), "
+        "[the Monte Carlo campaign results](../results/montecarlo.md) and the unit test results._",
         "",
         f"**{counts[VERIFIED]}/{len(rows)} requirements verified**, "
-        f"by {n_scen} scenarios and {n_test} unit tests.",
+        f"by {n_scen} scenarios, {n_camp} Monte Carlo campaigns and {n_test} unit tests.",
         "",
         "A requirement is **VERIFIED** only when it has evidence and every piece of evidence passed. "
-        "Negative scenarios (expected to FAIL) count as passing evidence when they fail as expected: "
+        "Negative scenarios and campaigns (expected to FAIL) count as passing evidence when they fail as expected: "
         "they show the check would catch the problem.",
         "",
-        "| ID | Requirement | Priority | Scenarios | Tests | Status |",
-        "|---|---|---|---|---|---|",
+        "| ID | Requirement | Priority | Scenarios | Campaigns | Tests | Status |",
+        "|---|---|---|---|---|---|---|",
     ]
     for r in rows:
         req = r.requirement
         n_s = sum(e.kind == "scenario" for e in r.evidence)
+        n_c = sum(e.kind == "campaign" for e in r.evidence)
         n_t = sum(e.kind == "test" for e in r.evidence)
         status = r.status if r.status == VERIFIED else f"**{r.status}**"
         lines.append(
-            f"| [{req.id}](#{req.id.lower()}) | {req.title} | {req.priority} | {n_s} | {n_t} | {status} |"
+            f"| [{req.id}](#{req.id.lower()}) | {req.title} | {req.priority} | {n_s} | {n_c} | {n_t} | {status} |"
         )
     if untraced:
-        lines += ["", "**Scenarios that verify no requirement:** " + ", ".join(untraced)]
+        lines += ["", "**Scenarios or campaigns that verify no requirement:** " + ", ".join(untraced)]
     lines += ["", "## Evidence", ""]
     for r in rows:
         req = r.requirement

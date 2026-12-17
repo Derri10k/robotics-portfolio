@@ -5,6 +5,7 @@
     python -m verify list scenarios/                show the scenarios without running them
     python -m verify trace                          write the requirements traceability matrix
     python -m verify faults                         list the faults that can be injected
+    python -m verify campaign campaigns/            Monte Carlo campaigns, judged with confidence intervals
     python -m verify sweep FILE --fault F --param P --values 1,2,3   find a fault's breaking point
 
 Exit code 0 if every scenario behaved as expected, 1 if not, so CI goes red on a failure.
@@ -17,6 +18,7 @@ import sys
 from pathlib import Path
 
 from verify.faults import CATALOGUE, catalogue_markdown
+from verify.montecarlo import find_campaigns, load_campaign, run_campaign, write_campaign_reports
 from verify.runner import run_scenario, write_reports
 from verify.scenario import ScenarioError, find_scenarios, load_scenario
 from verify.sweep import sweep, sweep_table
@@ -43,6 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     trace_cmd = sub.add_parser("trace", help="write the requirements traceability matrix")
     trace_cmd.add_argument("--requirements", default="requirements/system_requirements.yaml")
     trace_cmd.add_argument("--scenarios", default="results/verification.json")
+    trace_cmd.add_argument("--campaigns", default="results/montecarlo.json")
     trace_cmd.add_argument("--tests", default="results/junit.xml")
     trace_cmd.add_argument("--out", default="docs/TRACEABILITY.md")
     faults_cmd = sub.add_parser("faults", help="list the faults that can be injected")
@@ -52,7 +55,16 @@ def main(argv: list[str] | None = None) -> int:
     sweep_cmd.add_argument("--fault", required=True, help="fault type, e.g. control_delay")
     sweep_cmd.add_argument("--param", required=True, help="the parameter to change, e.g. delay_ms")
     sweep_cmd.add_argument("--values", required=True, help="comma-separated values, mildest first")
+    campaign_cmd = sub.add_parser("campaign", help="run Monte Carlo campaigns")
+    campaign_cmd.add_argument("paths", nargs="+", help="campaign files or folders")
+    campaign_cmd.add_argument("--report", default="results/montecarlo.md")
+    campaign_cmd.add_argument("--json", default="results/montecarlo.json")
+    campaign_cmd.add_argument(
+        "--workers", type=int, default=None, help="parallel processes (default: all cores)"
+    )
     args = parser.parse_args(argv)
+    if args.command == "campaign":
+        return run_campaigns(args)
     if args.command == "trace":
         return trace(args)
     if args.command == "faults":
@@ -127,6 +139,40 @@ def run_sweep(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_campaigns(args: argparse.Namespace) -> int:
+    try:
+        campaigns = [load_campaign(p) for p in find_campaigns(args.paths)]
+    except ScenarioError as err:
+        print(f"Campaign error: {err}", file=sys.stderr)
+        return 2
+    if not campaigns:
+        print("No campaigns found.", file=sys.stderr)
+        return 2
+    results = []
+    for c in campaigns:
+        try:
+            result = run_campaign(c, args.workers)
+        except ValueError as err:
+            print(f"Campaign error: {err}", file=sys.stderr)
+            return 2
+        results.append(result)
+        k, n = sum(result.successes), len(result.successes)
+        mark = "ok " if result.as_expected else "!! "
+        print(
+            f"{mark} {result.verdict:4} (expected {c.expect.upper():4})  {c.name}  [{k}/{n} runs succeeded]"
+        )
+        for t in result.targets:
+            if not t.passed:
+                label = "expected" if c.expect == "fail" else "BROKEN"
+                print(
+                    f"       {label}: {t.target} (estimate {t.estimate:.3g}, interval {t.low:.3g} to {t.high:.3g})"
+                )
+    write_campaign_reports(results, Path(args.report), Path(args.json))
+    bad = [r for r in results if not r.as_expected]
+    print(f"\n{len(results) - len(bad)}/{len(results)} campaigns behaved as expected. Report: {args.report}")
+    return 1 if bad else 0
+
+
 def trace(args: argparse.Namespace) -> int:
     try:
         requirements = load_requirements(args.requirements)
@@ -134,6 +180,7 @@ def trace(args: argparse.Namespace) -> int:
         print(f"Requirements error: {err}", file=sys.stderr)
         return 2
     scenarios = load_scenario_results(args.scenarios)
+    scenarios.update(load_scenario_results(args.campaigns, prefix="campaign:"))
     tests = load_test_results(args.tests)
     if not scenarios:
         print(f"Note: no scenario results at {args.scenarios}. Run: python -m verify run scenarios/")
@@ -149,7 +196,7 @@ def trace(args: argparse.Namespace) -> int:
         detail = f"  <- {', '.join(problems)}" if problems else ""
         print(f"{row.status:11} {row.requirement.id}  {row.requirement.title}{detail}")
     for name in untraced:
-        print(f"warning: scenario {name} verifies no requirement")
+        print(f"warning: {name} verifies no requirement")
     verified = sum(r.status == "VERIFIED" for r in rows)
     print(f"\n{verified}/{len(rows)} requirements verified. Matrix: {out}")
     return 1 if blocking(rows) else 0

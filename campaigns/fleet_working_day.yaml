@@ -1,0 +1,28 @@
+name: Fleet through random hours of a working day
+system: fleet
+description: >
+  Six robots, two drop-off stations. Every run is one hour with a random order rate (quiet to
+  busy: 150 to 300 per hour) and random breakdowns (each robot failing every 30 minutes to
+  2 hours on average). One run succeeds if nothing collides, nothing runs flat and fewer than
+  20 orders are left waiting at the end of the hour.
+runs: 200
+confidence: 0.95
+params:
+  robots: 6
+  duration_s: 3600
+faults:
+  - type: breakdowns
+    mtbf: 3600
+    repair_time: 300
+vary:
+  orders_per_hour: {uniform: [150, 300]}
+  faults.breakdowns.mtbf: {uniform: [1800, 7200]}
+success:
+  - collisions <= 2
+  - stranded == 0
+  - backlog <= 20
+targets:
+  - success_rate >= 0.9
+  - mean delivered_per_hour >= 200
+  - mean p95_wait_s <= 150
+  - p95 mean_order_time_s <= 240

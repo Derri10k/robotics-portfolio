@@ -2,6 +2,7 @@
 #
 # Each requirement says WHAT the system must do, and lists the evidence that shows it does:
 #   scenario:<file name>   a verification scenario in scenarios/ (python -m verify run)
+#   campaign:<file name>   a Monte Carlo campaign in campaigns/ (python -m verify campaign)
 #   test:<pytest test id>  a unit or integration test in tests/ (python -m pytest)
 #
 # `python -m verify trace` checks every piece of evidence and writes docs/TRACEABILITY.md.
@@ -122,6 +123,13 @@ requirements:
     verified_by:
       - scenario:arm_control_delay
 
+  - id: ARM-REL-01
+    title: Reliable across random moves, payloads and sensor noise
+    text: Over random goals, payloads from 1 to 3 times normal and encoder noise up to 0.004 rad, at least 95% of moves must track within 2 degrees, settle within 0.3 degrees and stay inside the torque limit, shown with 95% confidence.
+    priority: must
+    verified_by:
+      - campaign:arm_random_moves
+
   # --- Robot arm: safety ---------------------------------------------------------------------
   - id: ARM-SAF-01
     title: Unsafe commands are rejected before they run
@@ -198,10 +206,12 @@ requirements:
 
   - id: FLT-PRF-02
     title: Eight robots handle rush hour with four drop-offs
-    text: At 450 orders per hour, eight robots with four drop-off stations must deliver at least 400 per hour, with 95% of orders picked up within 120 seconds.
+    text: At 450 orders per hour, eight robots with four drop-off stations must deliver at least 400 per hour, with 95% of orders picked up within 120 seconds. Across random rush hours of 380 to 500 orders per hour, at least 95% must end with the queue under control (95% confidence), and the same rush hour with only two stations must be shown to fail.
     priority: should
     verified_by:
       - scenario:fleet_rush_hour_four_drop_offs
+      - campaign:fleet_rush_hour
+      - campaign:fleet_rush_hour_two_drop_offs
       - test:tests/test_fleet_sizing.py::test_more_drop_offs_deliver_more_when_stations_are_the_bottleneck
 
   - id: FLT-PRF-03
@@ -210,6 +220,13 @@ requirements:
     priority: should
     verified_by:
       - scenario:fleet_demand_surge
+
+  - id: FLT-REL-01
+    title: Reliable through a working day
+    text: Over random hours with 150 to 300 orders per hour and random breakdowns, at least 90% of hours must have no more than 2 collisions, no robot running flat and fewer than 20 orders left waiting, shown with 95% confidence.
+    priority: must
+    verified_by:
+      - campaign:fleet_working_day
 
   - id: FLT-ALC-01
     title: Orders go to the best robots

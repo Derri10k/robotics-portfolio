@@ -1,0 +1,22 @@
+name: "Negative test: rush hour with only two drop-off stations"
+system: fleet
+description: >
+  The same rush hour, but with two drop-off stations. The stations become the bottleneck, the
+  queue grows all hour, and most runs fail. The statistics must say so with confidence, so this
+  campaign must FAIL. It shows the success-rate check can tell a capable layout from a weak one.
+runs: 100
+confidence: 0.95
+expect: fail
+params:
+  robots: 8
+  drop_offs: 2
+  duration_s: 3600
+vary:
+  orders_per_hour: {uniform: [380, 500]}
+success:
+  - collisions == 0
+  - stranded == 0
+  - backlog <= 20
+targets:
+  - success_rate >= 0.95
+  - mean delivered_per_hour >= 400

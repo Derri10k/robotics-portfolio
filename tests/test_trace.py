@@ -59,18 +59,19 @@ def test_every_linked_scenario_and_test_exists():
     for r in load_requirements(REQUIREMENTS):
         for ref in r.verified_by:
             kind, _, name = ref.partition(":")
-            if kind == "scenario":
-                assert (ROOT / "scenarios" / f"{name}.yaml").exists(), f"{r.id}: no scenario {name}"
+            if kind in ("scenario", "campaign"):
+                assert (ROOT / f"{kind}s" / f"{name}.yaml").exists(), f"{r.id}: no {kind} {name}"
             else:
                 file, _, func = name.partition("::")
                 source = (ROOT / file).read_text()
                 assert re.search(rf"^def {func}\(", source, re.M), f"{r.id}: no test {name}"
 
 
-def test_every_scenario_verifies_some_requirement():
-    linked = {ref.split(":", 1)[1] for r in load_requirements(REQUIREMENTS) for ref in r.verified_by}
-    for scenario in (ROOT / "scenarios").glob("*.yaml"):
-        assert scenario.stem in linked, f"{scenario.name} is not linked to any requirement"
+def test_every_scenario_and_campaign_verifies_some_requirement():
+    linked = {ref for r in load_requirements(REQUIREMENTS) for ref in r.verified_by}
+    for kind in ("scenario", "campaign"):
+        for path in (ROOT / f"{kind}s").glob("*.yaml"):
+            assert f"{kind}:{path.stem}" in linked, f"{path.name} is not linked to any requirement"
 
 
 # --- loading requirements ------------------------------------------------------------------------

@@ -10,7 +10,7 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md) and [property-based testing](docs/PROPERTY_TESTING.md) |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md), [property-based testing](docs/PROPERTY_TESTING.md) and [Monte Carlo campaigns](results/montecarlo.md) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
@@ -253,6 +253,7 @@ Some scenarios are **negative tests** (`expect: fail`): situations that should b
 | `verify/trace.py` | Builds the requirements traceability matrix: links each system requirement to the scenarios and tests that prove it |
 | `verify/faults.py` | The fault-injection library: 11 faults for the arm and the fleet, each with documented parameters and an optional time window |
 | `verify/sweep.py` | Severity sweeps: turns one fault up step by step to find where a requirement breaks |
+| `verify/montecarlo.py` | Monte Carlo campaigns: hundreds of runs under random conditions, judged with confidence bounds |
 | `verify/__main__.py` | Command line, with exit codes for CI |
 
 ```bash
@@ -260,6 +261,7 @@ python -m verify list scenarios/    # what will run
 python -m verify run scenarios/     # run them all and write results/verification.md
 python -m verify trace              # write the traceability matrix (after pytest and the scenarios)
 python -m verify faults             # list the faults that can be injected
+python -m verify campaign campaigns/   # Monte Carlo campaigns (about 1 minute)
 python -m verify sweep scenarios/arm_control_delay.yaml --fault control_delay --param delay_ms --values 0,10,20
 ```
 
@@ -276,6 +278,19 @@ Some of the limits found: the arm tolerates up to 16 ms of control latency and t
 ### Requirements traceability
 
 The [system requirements](requirements/system_requirements.yaml) say what the arm and the fleet must do, such as *FLT-SAF-01: robots never collide under traffic control*. Each one lists its evidence: the scenarios and unit tests that prove it. `python -m verify trace` reads the latest scenario and test results and writes the [traceability matrix](docs/TRACEABILITY.md), which shows, for every requirement, whether it is **VERIFIED** (all its evidence passed), **FAILED**, **INCOMPLETE** (a linked test was renamed or skipped) or **NOT COVERED**. CI builds the matrix on every push and fails if any *must* requirement is not verified. Unit tests also check that every linked test exists and that every scenario verifies at least one requirement.
+
+### Monte Carlo campaigns
+
+One scenario tests one situation. A **campaign** runs the system hundreds of times under random conditions, such as random goals and payloads for the arm, or random demand and breakdowns for the fleet. It then judges the results with statistics. A target like `success_rate >= 0.95` passes only if the cautious end of its confidence bound meets it. In other words, *we are 95% sure the true success rate is at least 95%*. With no failures, that takes at least 59 runs. Each failure pushes the number up, so campaigns here use 100 to 200 runs.
+
+![Campaign results](results/montecarlo.png)
+
+Four campaigns, 700 runs in all, run on every push:
+- **Arm:** 200 out of 200 random moves succeeded.
+- **Fleet:** 197 out of 200 random working hours succeeded, and so did every random rush hour with four drop-off stations.
+- **Negative campaign:** the same rush hour with two stations succeeded only 1% of the time. This shows the statistics can tell a good layout from a weak one.
+
+Details: [results/montecarlo.md](results/montecarlo.md).
 
 ### Property-based testing
 
@@ -295,6 +310,7 @@ src/motion_control/   the motion-control package
 src/fleet/            the fleet management package
 src/verify/           the verification platform
 scenarios/            verification scenarios (YAML)
+campaigns/            Monte Carlo campaigns (YAML)
 requirements/         system requirements with their evidence (YAML)
 tests/                pytest test suite
 scripts/              plots and animations
@@ -330,7 +346,7 @@ docs/                 images for this README
   - [x] Requirements traceability matrix
   - [x] Fault-injection library for the arm and the fleet
   - [x] Property-based testing (Hypothesis)
-  - [ ] Monte Carlo campaigns with confidence intervals
+  - [x] Monte Carlo campaigns with confidence intervals
   - [ ] Regression baselines in CI
   - [ ] HTML verification dashboard
   - [ ] ROS 2 launch tests and final wrap-up

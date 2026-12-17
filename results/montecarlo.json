@@ -1,0 +1,147 @@
+[
+  {
+    "name": "Arm on random moves with random payloads and sensor noise",
+    "file": "campaigns/arm_random_moves.yaml",
+    "system": "arm",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "successes": 200,
+    "runs": 200,
+    "targets": [
+      {
+        "target": "success_rate >= 0.95",
+        "estimate": 1.0,
+        "low": 0.9851329607687279,
+        "high": 1.0,
+        "passed": true
+      },
+      {
+        "target": "mean max_error_deg <= 1.2",
+        "estimate": 1.084785905287568,
+        "low": 1.0518606765118057,
+        "high": 1.1177111340633301,
+        "passed": true
+      },
+      {
+        "target": "p95 max_error_deg <= 1.8",
+        "estimate": 1.5128655348635718,
+        "low": 1.4668737183333416,
+        "high": 1.5497090939311322,
+        "passed": true
+      }
+    ],
+    "failure_reasons": {
+      "max_error_deg <= 2": 0,
+      "final_error_deg <= 0.3": 0,
+      "peak_torque <= 50": 0
+    }
+  },
+  {
+    "name": "Rush hour with four drop-off stations",
+    "file": "campaigns/fleet_rush_hour.yaml",
+    "system": "fleet",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "successes": 200,
+    "runs": 200,
+    "targets": [
+      {
+        "target": "success_rate >= 0.95",
+        "estimate": 1.0,
+        "low": 0.9851329607687279,
+        "high": 1.0,
+        "passed": true
+      },
+      {
+        "target": "mean delivered_per_hour >= 400",
+        "estimate": 433.615,
+        "low": 429.1549437495134,
+        "high": 438.0750562504866,
+        "passed": true
+      }
+    ],
+    "failure_reasons": {
+      "collisions == 0": 0,
+      "stranded == 0": 0,
+      "backlog <= 20": 0
+    }
+  },
+  {
+    "name": "Negative test: rush hour with only two drop-off stations",
+    "file": "campaigns/fleet_rush_hour_two_drop_offs.yaml",
+    "system": "fleet",
+    "expect": "fail",
+    "verdict": "FAIL",
+    "as_expected": true,
+    "successes": 1,
+    "runs": 100,
+    "targets": [
+      {
+        "target": "success_rate >= 0.95",
+        "estimate": 0.01,
+        "low": 0.0005128014162622924,
+        "high": 0.046559811453538935,
+        "passed": false
+      },
+      {
+        "target": "mean delivered_per_hour >= 400",
+        "estimate": 326.08,
+        "low": 316.06116202445696,
+        "high": 336.098837975543,
+        "passed": false
+      }
+    ],
+    "failure_reasons": {
+      "collisions == 0": 2,
+      "stranded == 0": 6,
+      "backlog <= 20": 99
+    }
+  },
+  {
+    "name": "Fleet through random hours of a working day",
+    "file": "campaigns/fleet_working_day.yaml",
+    "system": "fleet",
+    "expect": "pass",
+    "verdict": "PASS",
+    "as_expected": true,
+    "successes": 197,
+    "runs": 200,
+    "targets": [
+      {
+        "target": "success_rate >= 0.9",
+        "estimate": 0.985,
+        "low": 0.9616902915014307,
+        "high": 0.99589938666493,
+        "passed": true
+      },
+      {
+        "target": "mean delivered_per_hour >= 200",
+        "estimate": 218.2,
+        "low": 213.2143841521887,
+        "high": 223.18561584781128,
+        "passed": true
+      },
+      {
+        "target": "mean p95_wait_s <= 150",
+        "estimate": 103.335,
+        "low": 87.97844927461323,
+        "high": 118.69155072538676,
+        "passed": true
+      },
+      {
+        "target": "p95 mean_order_time_s <= 240",
+        "estimate": 139.885168032932,
+        "low": 104.61799895506792,
+        "high": 165.93434507315246,
+        "passed": true
+      }
+    ],
+    "failure_reasons": {
+      "collisions <= 2": 0,
+      "stranded == 0": 0,
+      "backlog <= 20": 3
+    }
+  }
+]

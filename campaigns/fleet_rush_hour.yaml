@@ -1,0 +1,21 @@
+name: Rush hour with four drop-off stations
+system: fleet
+description: >
+  Eight robots, four drop-off stations, and 380 to 500 orders per hour. Every run uses a new
+  random order stream. One run succeeds if nothing collides or runs flat and the queue is
+  under control at the end of the hour.
+runs: 200
+confidence: 0.95
+params:
+  robots: 8
+  drop_offs: 4
+  duration_s: 3600
+vary:
+  orders_per_hour: {uniform: [380, 500]}
+success:
+  - collisions == 0
+  - stranded == 0
+  - backlog <= 20
+targets:
+  - success_rate >= 0.95
+  - mean delivered_per_hour >= 400
