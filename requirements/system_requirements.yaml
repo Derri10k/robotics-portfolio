@@ -271,3 +271,14 @@ requirements:
       - test:tests/test_properties.py::test_requirements_parser_rejects_bad_files_cleanly
       - test:tests/test_verify.py::test_invalid_scenarios_explain_the_problem
       - test:tests/test_trace.py::test_bad_requirements_are_explained
+
+  - id: VER-REG-01
+    title: Performance never gets quietly worse
+    text: >-
+      Every push must be compared with the accepted baseline metrics. A change that makes any
+      tracked metric worse beyond its tolerance must fail CI, even if all requirements still pass.
+    priority: must
+    verified_by:
+      - test:tests/test_baseline.py::test_degraded_controller_passes_its_requirements_but_fails_the_baseline
+      - test:tests/test_baseline.py::test_compare_judges_each_direction
+      - test:tests/test_baseline.py::test_shipped_policy_covers_every_tracked_metric

@@ -86,9 +86,12 @@ jobs:
         run: python -m verify campaign campaigns/
       - name: Build the requirements traceability matrix
         run: python -m verify trace
+      - name: Check that no metric got worse than the accepted baseline
+        run: python -m verify baseline check
       - name: Show the reports on the run's summary page
         if: always()
         run: |
+          cat results/regression.md >> "$GITHUB_STEP_SUMMARY" || true
           cat docs/TRACEABILITY.md >> "$GITHUB_STEP_SUMMARY" || true
           cat results/verification.md >> "$GITHUB_STEP_SUMMARY" || true
           cat results/montecarlo.md >> "$GITHUB_STEP_SUMMARY" || true
@@ -104,6 +107,7 @@ jobs:
             results/montecarlo.md
             results/montecarlo.json
             results/montecarlo.png
+            results/regression.md
             docs/TRACEABILITY.md
 
   ros2:

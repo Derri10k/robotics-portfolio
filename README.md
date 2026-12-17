@@ -10,7 +10,7 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md), [property-based testing](docs/PROPERTY_TESTING.md) and [Monte Carlo campaigns](results/montecarlo.md) |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md), [property-based testing](docs/PROPERTY_TESTING.md), [Monte Carlo campaigns](results/montecarlo.md) and [regression baselines](results/regression.md) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
@@ -254,6 +254,7 @@ Some scenarios are **negative tests** (`expect: fail`): situations that should b
 | `verify/faults.py` | The fault-injection library: 11 faults for the arm and the fleet, each with documented parameters and an optional time window |
 | `verify/sweep.py` | Severity sweeps: turns one fault up step by step to find where a requirement breaks |
 | `verify/montecarlo.py` | Monte Carlo campaigns: hundreds of runs under random conditions, judged with confidence bounds |
+| `verify/baseline.py` | Regression baselines: compares every metric with the last accepted version and fails CI if one got worse |
 | `verify/__main__.py` | Command line, with exit codes for CI |
 
 ```bash
@@ -262,6 +263,7 @@ python -m verify run scenarios/     # run them all and write results/verificatio
 python -m verify trace              # write the traceability matrix (after pytest and the scenarios)
 python -m verify faults             # list the faults that can be injected
 python -m verify campaign campaigns/   # Monte Carlo campaigns (about 1 minute)
+python -m verify baseline check       # has any metric got worse than the accepted baseline?
 python -m verify sweep scenarios/arm_control_delay.yaml --fault control_delay --param delay_ms --values 0,10,20
 ```
 
@@ -292,6 +294,19 @@ Four campaigns, 700 runs in all, run on every push:
 
 Details: [results/montecarlo.md](results/montecarlo.md).
 
+### Regression baselines
+
+Requirements say what is good enough. But a change can make the arm track 30% worse, or the fleet deliver fewer orders, and still pass every requirement. A **regression baseline** catches that kind of quiet decline. [baselines/metrics.json](baselines/metrics.json) stores 85 numbers from the last accepted version: the tracking errors and torques from every arm scenario, the throughput, waits and collisions from every fleet scenario, and the estimates from every campaign. On each push, CI compares the new results with them, metric by metric.
+
+[baselines/policy.yaml](baselines/policy.yaml) says, for each metric, which way is better and how much change counts as noise. For example, tracking error may rise by 5%, but collisions may not rise at all. If anything gets worse beyond its tolerance, the build goes red and [the regression report](results/regression.md) lists exactly which numbers moved. A test shows this working: halving the arm's proportional gain still passes the scenario's requirements, but the baseline check fails.
+
+When a change is worse on purpose, such as a safer but slower planner, accept it and commit the new baseline. The diff then shows reviewers exactly what was traded away.
+
+```bash
+python -m verify baseline check    # compare the latest results with the baseline
+python -m verify baseline update   # accept the latest results as the new baseline
+```
+
 ### Property-based testing
 
 Example tests check a few hand-picked cases. [Property-based tests](tests/test_properties.py) state a rule that must hold for **every** input, and the [Hypothesis](https://hypothesis.readthedocs.io) library tries hundreds of random inputs to break it. For example: "on any random warehouse map, routes booked through the reservation table never collide", or "any fleet, up to full capacity, never runs a battery flat".
@@ -311,6 +326,7 @@ src/fleet/            the fleet management package
 src/verify/           the verification platform
 scenarios/            verification scenarios (YAML)
 campaigns/            Monte Carlo campaigns (YAML)
+baselines/            accepted metrics and the regression policy
 requirements/         system requirements with their evidence (YAML)
 tests/                pytest test suite
 scripts/              plots and animations
@@ -347,6 +363,6 @@ docs/                 images for this README
   - [x] Fault-injection library for the arm and the fleet
   - [x] Property-based testing (Hypothesis)
   - [x] Monte Carlo campaigns with confidence intervals
-  - [ ] Regression baselines in CI
+  - [x] Regression baselines in CI
   - [ ] HTML verification dashboard
   - [ ] ROS 2 launch tests and final wrap-up

@@ -1,0 +1,30 @@
+# How each metric is judged when comparing a new run with the baseline.
+#
+#   better:     lower, higher, or none (tracked and reported, but never judged)
+#   tolerance:  how much worse it may get, as a fraction of the baseline (0.05 = 5%)
+#   slack:      ...or as an absolute amount, whichever is larger. Counts like collisions use
+#               slack 0 and tolerance 0: any increase at all is a regression.
+#
+# The simulations are seeded, so the same code gives the same numbers on any machine. The
+# tolerances only absorb tiny differences between library versions. A real change in behaviour
+# shows up, and if it is for the worse, CI goes red.
+
+default: {better: none, tolerance: 0.05, slack: 0}
+
+metrics:
+  # robot arm
+  max_error_deg:      {better: lower,  tolerance: 0.05, slack: 0.01}
+  rms_error_deg:      {better: lower,  tolerance: 0.05, slack: 0.01}
+  final_error_deg:    {better: lower,  tolerance: 0.10, slack: 0.005}
+  peak_torque:        {better: lower,  tolerance: 0.10, slack: 0.5}
+  # warehouse fleet
+  delivered:          {better: higher, tolerance: 0.02, slack: 2}
+  delivered_per_hour: {better: higher, tolerance: 0.02, slack: 2}
+  collisions:         {better: lower,  tolerance: 0,    slack: 0}
+  stranded:           {better: lower,  tolerance: 0,    slack: 0}
+  mean_order_time_s:  {better: lower,  tolerance: 0.05, slack: 2}
+  p95_wait_s:         {better: lower,  tolerance: 0.10, slack: 5}
+  backlog:            {better: lower,  tolerance: 0.10, slack: 3}
+  utilisation:        {better: none,   tolerance: 0.05, slack: 0.01}
+  # Monte Carlo campaigns
+  success_rate:       {better: higher, tolerance: 0,    slack: 0.01}

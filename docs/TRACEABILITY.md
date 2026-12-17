@@ -2,7 +2,7 @@
 
 _Generated on 2026-12-17 by `python -m verify trace`, from [the requirements](../requirements/system_requirements.yaml), [the scenario results](../results/verification.md), [the Monte Carlo campaign results](../results/montecarlo.md) and the unit test results._
 
-**26/26 requirements verified**, by 19 scenarios, 4 Monte Carlo campaigns and 66 unit tests.
+**27/27 requirements verified**, by 19 scenarios, 4 Monte Carlo campaigns and 69 unit tests.
 
 A requirement is **VERIFIED** only when it has evidence and every piece of evidence passed. Negative scenarios and campaigns (expected to FAIL) count as passing evidence when they fail as expected: they show the check would catch the problem.
 
@@ -34,6 +34,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [FLT-REC-01](#flt-rec-01) | The fleet recovers from robot breakdowns | must | 3 | 0 | 3 | VERIFIED |
 | [FLT-CPP-01](#flt-cpp-01) | The C++ planner gives exactly the same answers as Python | must | 0 | 0 | 4 | VERIFIED |
 | [VER-INP-01](#ver-inp-01) | Bad test files are rejected with a clear message | must | 0 | 0 | 4 | VERIFIED |
+| [VER-REG-01](#ver-reg-01) | Performance never gets quietly worse | must | 0 | 0 | 3 | VERIFIED |
 
 ## Evidence
 
@@ -314,3 +315,13 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_requirements_parser_rejects_bad_files_cleanly`](../tests/test_properties.py) | test | pass |
 | [`test_invalid_scenarios_explain_the_problem`](../tests/test_verify.py) | test | pass |
 | [`test_bad_requirements_are_explained`](../tests/test_trace.py) | test | pass |
+
+### VER-REG-01
+
+**Performance never gets quietly worse.** Every push must be compared with the accepted baseline metrics. A change that makes any tracked metric worse beyond its tolerance must fail CI, even if all requirements still pass.
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [`test_degraded_controller_passes_its_requirements_but_fails_the_baseline`](../tests/test_baseline.py) | test | pass |
+| [`test_compare_judges_each_direction`](../tests/test_baseline.py) | test | pass |
+| [`test_shipped_policy_covers_every_tracked_metric`](../tests/test_baseline.py) | test | pass |

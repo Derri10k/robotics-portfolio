@@ -6,6 +6,8 @@
     python -m verify trace                          write the requirements traceability matrix
     python -m verify faults                         list the faults that can be injected
     python -m verify campaign campaigns/            Monte Carlo campaigns, judged with confidence intervals
+    python -m verify baseline check                 has any metric got worse than the accepted baseline?
+    python -m verify baseline update                accept the latest results as the new baseline
     python -m verify sweep FILE --fault F --param P --values 1,2,3   find a fault's breaking point
 
 Exit code 0 if every scenario behaved as expected, 1 if not, so CI goes red on a failure.
@@ -17,6 +19,14 @@ import argparse
 import sys
 from pathlib import Path
 
+from verify.baseline import (
+    collect_metrics,
+    compare,
+    load_policy,
+    read_baseline,
+    regression_markdown,
+    write_baseline,
+)
 from verify.faults import CATALOGUE, catalogue_markdown
 from verify.montecarlo import find_campaigns, load_campaign, run_campaign, write_campaign_reports
 from verify.runner import run_scenario, write_reports
@@ -62,7 +72,16 @@ def main(argv: list[str] | None = None) -> int:
     campaign_cmd.add_argument(
         "--workers", type=int, default=None, help="parallel processes (default: all cores)"
     )
+    base_cmd = sub.add_parser("baseline", help="compare results with the accepted baseline, or update it")
+    base_cmd.add_argument("action", choices=["check", "update"])
+    base_cmd.add_argument("--scenarios", default="results/verification.json")
+    base_cmd.add_argument("--campaigns", default="results/montecarlo.json")
+    base_cmd.add_argument("--baseline", default="baselines/metrics.json")
+    base_cmd.add_argument("--policy", default="baselines/policy.yaml")
+    base_cmd.add_argument("--report", default="results/regression.md")
     args = parser.parse_args(argv)
+    if args.command == "baseline":
+        return run_baseline(args)
     if args.command == "campaign":
         return run_campaigns(args)
     if args.command == "trace":
@@ -171,6 +190,39 @@ def run_campaigns(args: argparse.Namespace) -> int:
     bad = [r for r in results if not r.as_expected]
     print(f"\n{len(results) - len(bad)}/{len(results)} campaigns behaved as expected. Report: {args.report}")
     return 1 if bad else 0
+
+
+def run_baseline(args: argparse.Namespace) -> int:
+    current = collect_metrics(Path(args.scenarios), Path(args.campaigns))
+    if not current:
+        print("No results yet. Run the scenarios and campaigns first.", file=sys.stderr)
+        return 2
+    baseline_path = Path(args.baseline)
+    if args.action == "update":
+        write_baseline(current, baseline_path)
+        print(f"Baseline updated: {len(current)} metrics written to {baseline_path}. Commit it.")
+        return 0
+    if not baseline_path.exists():
+        print(
+            f"No baseline at {baseline_path}. Create one with: python -m verify baseline update",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        default, rules = load_policy(Path(args.policy))
+    except (OSError, ValueError, KeyError) as err:
+        print(f"Policy error: {err}", file=sys.stderr)
+        return 2
+    changes = compare(current, read_baseline(baseline_path), default, rules)
+    report = Path(args.report)
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(regression_markdown(changes))
+    for c in changes:
+        if c.status not in ("ok",):
+            print(f"{c.status:11} {c.key}: {c.old} -> {c.new} {c.percent}")
+    worse = sum(c.status == "REGRESSION" for c in changes)
+    print(f"\n{len(changes)} metrics compared, {worse} got worse. Report: {report}")
+    return 1 if worse else 0
 
 
 def trace(args: argparse.Namespace) -> int:

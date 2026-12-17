@@ -24,7 +24,7 @@ _Generated on 2026-12-17 by `python -m verify run`._
 | Negative test: 8 robots without traffic control | fleet | 2 | FAIL | FAIL | yes | 0.4 |
 | Fleet of 6 handles 250 orders/hour safely | fleet | 5 | PASS | PASS | yes | 0.8 |
 | Rush hour, 8 robots and 4 drop-off stations | fleet | 3 | PASS | PASS | yes | 0.7 |
-| Fleet works around one robot breaking at the busiest time | fleet | 5 | PASS | PASS | yes | 0.7 |
+| Fleet works around one robot breaking at the busiest time | fleet | 5 | PASS | PASS | yes | 0.8 |
 
 ## Requirement details
 
