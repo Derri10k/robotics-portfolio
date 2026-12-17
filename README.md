@@ -10,13 +10,15 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md), [property-based testing](docs/PROPERTY_TESTING.md), [Monte Carlo campaigns](results/montecarlo.md), [regression baselines](results/regression.md) and the [live verification dashboard](https://derri10k.github.io/robotics-portfolio/) |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | Complete: see the [verification report](docs/VERIFICATION_REPORT.md). Includes the scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md), [property-based testing](docs/PROPERTY_TESTING.md), [Monte Carlo campaigns](results/montecarlo.md), [regression baselines](results/regression.md) and the [live verification dashboard](https://derri10k.github.io/robotics-portfolio/) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
 > **Lab report:** [docs/LAB_REPORT.md](docs/LAB_REPORT.md) covers the methods, every measured result, a discussion and the limitations, all in one place.
 >
 > **Fleet report:** [docs/FLEET_REPORT.md](docs/FLEET_REPORT.md) does the same for the Fleet Management System: architecture, simulation model, six experiments, discussion and limitations.
+>
+> **Verification report:** [docs/VERIFICATION_REPORT.md](docs/VERIFICATION_REPORT.md) covers how both are verified: requirements, scenarios, fault tolerance limits, property-based testing, Monte Carlo campaigns, regression baselines and ROS 2 launch tests.
 
 ## Demo
 
@@ -201,7 +203,7 @@ python experiments/build_fleet_report.py # docs/FLEET_REPORT.md from all fleet r
 
 ### Live in ROS 2 with RViz
 
-The same fleet manager runs as a ROS 2 node, in real time (or faster), using standard message types: the floor as a `nav_msgs/OccupancyGrid`, robots, booked routes, loads and stations as `visualization_msgs/MarkerArray`, and a JSON status on `/fleet/status`. You can break robots and add orders while it runs. A CI job launches it headless, breaks a robot and checks the fleet stays healthy.
+The same fleet manager runs as a ROS 2 node, in real time (or faster), using standard message types: the floor as a `nav_msgs/OccupancyGrid`, robots, booked routes, loads and stations as `visualization_msgs/MarkerArray`, and a JSON status on `/fleet/status`. You can break robots and add orders while it runs. A [launch test](ros/test/test_fleet_launch.py) in CI starts it headless, breaks a robot and adds a burst of orders over ROS, and checks every status message for collisions.
 
 ```bash
 ros2 launch ros/fleet/fleet.launch.py                                    # terminal 1: fleet + RViz
@@ -319,6 +321,20 @@ The [verification dashboard](https://derri10k.github.io/robotics-portfolio/) put
 python -m verify dashboard   # then open results/dashboard/index.html in a browser
 ```
 
+### ROS 2 launch tests
+
+The scenarios test the Python code directly. [Launch tests](ros/test/) test the real system as ROS sees it. Each one starts a launch file in a clean ROS 2 Jazzy container, then drives the nodes only through ROS topics and TF, exactly as another robot program would:
+
+- **Arm:** joint states stream at about 50 Hz. A target sent on `/target_point` is reached to within 2 mm, checked through TF. An unreachable target is refused, and the arm holds still and keeps working.
+- **Fleet:** the map reaches late subscribers, orders get delivered, and a breakdown sent over ROS is handled while the other robots keep delivering. A burst of 30 orders is worked off, and a bad robot id doesn't crash the node. There are no collisions in any status message.
+- **Both:** every process shuts down cleanly.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+launch_test ros/test/test_arm_launch.py
+launch_test ros/test/test_fleet_launch.py
+```
+
 ### Property-based testing
 
 Example tests check a few hand-picked cases. [Property-based tests](tests/test_properties.py) state a rule that must hold for **every** input, and the [Hypothesis](https://hypothesis.readthedocs.io) library tries hundreds of random inputs to break it. For example: "on any random warehouse map, routes booked through the reservation table never collide", or "any fleet, up to full capacity, never runs a battery flat".
@@ -341,10 +357,11 @@ campaigns/            Monte Carlo campaigns (YAML)
 baselines/            accepted metrics and the regression policy
 requirements/         system requirements with their evidence (YAML)
 tests/                pytest test suite
+ros/                  ROS 2 nodes, launch files, the C++ controller, Gazebo and MoveIt (ros/test: launch tests)
 scripts/              plots and animations
 experiments/          tuning experiments
 results/              experiment outputs (CSV, plots, reports)
-docs/                 images for this README
+docs/                 the three technical reports, and images for this README
 ```
 
 ## Roadmap
@@ -369,7 +386,7 @@ docs/                 images for this README
   - [x] Fleet experiments: throughput vs fleet size, and the fleet report
   - [x] ROS 2 fleet manager with RViz
   - [x] C++ planner core with Python bindings
-- [ ] Verification Platform with CI
+- [x] Verification Platform with CI
   - [x] Scenario files, requirement checks and a test runner with reports
   - [x] Requirements traceability matrix
   - [x] Fault-injection library for the arm and the fleet
@@ -377,4 +394,4 @@ docs/                 images for this README
   - [x] Monte Carlo campaigns with confidence intervals
   - [x] Regression baselines in CI
   - [x] HTML verification dashboard
-  - [ ] ROS 2 launch tests and final wrap-up
+  - [x] ROS 2 launch tests and final wrap-up
