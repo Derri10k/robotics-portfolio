@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from verify.__main__ import main
-from verify.dashboard import interval_chart, junit_totals, usage
+from verify.dashboard import METRICS, describe_check, describe_target, interval_chart, junit_totals, usage
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,6 +64,31 @@ def test_interval_chart_draws_estimate_range_and_target():
     assert all(0 <= v <= 300 for v in xs)  # everything stays inside the chart
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("max_error_deg <= 1", "Largest tracking error: at most 1°"),
+        ("collisions == 0", "Collisions: none"),
+        ("delivered_per_hour >= 200", "Orders delivered per hour: at least 200"),
+        ("success_rate >= 0.95", "Share of runs that succeeded: at least 95%"),
+        (
+            "mean p95_wait_s <= 150",
+            "Wait for a robot (95th percentile), average over all runs: at most 150 s",
+        ),
+    ],
+)
+def test_measurements_are_described_in_plain_language(text, expected):
+    assert (describe_target if text.startswith(("success", "mean", "p95 ")) else describe_check)(
+        text
+    ) == expected
+
+
+def test_every_tracked_measurement_has_a_readable_name():
+    baseline = json.loads((ROOT / "baselines" / "metrics.json").read_text())["metrics"]
+    names = {key.rsplit("/", 1)[-1].split(" ")[-1] for key in baseline}
+    assert names <= set(METRICS), f"no readable name for: {sorted(names - set(METRICS))}"
+
+
 def test_junit_totals_count_every_case(tmp_path):
     xml = tmp_path / "j.xml"
     xml.write_text(
@@ -115,7 +140,7 @@ def test_dashboard_page_for_good_and_bad_results(tmp_path):
     assert main(["dashboard", *args, "--out", str(out)]) == 0
     page = out.read_text()
     assert_well_formed(page)
-    assert "Verified: every check passed" in page
+    assert "All checks passed" in page
     assert "Arm &lt;nominal&gt;" in page and "Arm <nominal>" not in page
     assert "https://" not in page.split("<body>")[0]  # self-contained: nothing loaded from the internet
 
@@ -123,7 +148,7 @@ def test_dashboard_page_for_good_and_bad_results(tmp_path):
     assert main(["dashboard", *args, "--out", str(out)]) == 0
     page = out.read_text()
     assert_well_formed(page)
-    assert "Not verified" in page and "FAILED" in page and "REGRESSION" in page
+    assert "Some checks failed" in page and "Not met" in page and "Worse" in page
 
 
 def test_dashboard_needs_results(tmp_path):
