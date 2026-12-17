@@ -22,8 +22,8 @@ from dataclasses import dataclass, field
 
 from fleet.allocation import ALLOCATORS, allowed
 from fleet.jobs import DROP_TIME, PICK_TIME, Job, JobStatus
-from fleet.robot import RobotState
-from fleet.simulator import FleetSimulator
+from fleet.robot import RobotState, energy_for
+from fleet.simulator import SAFETY_MARGIN, FleetSimulator
 
 
 @dataclass
@@ -65,6 +65,12 @@ class FleetManager:
             if target is None:
                 waiting_to_deliver.append((robot, job))
             elif robot.cell != target:
+                if job.status == JobStatus.ASSIGNED and self.sim.needs_charge(robot):
+                    # Stuck for so long waiting for a route that the battery ran low (found by
+                    # property-based testing): give the order back and go and charge.
+                    self._hand_back(robot, job, "battery low before reaching the shelf")
+                    self.sim.send_to_charger(robot)
+                    continue
                 # No collision-free route was free earlier (or it was blocked): try again.
                 self.sim.send(robot, target, check=False)
             elif job.status == JobStatus.ASSIGNED:
@@ -94,6 +100,14 @@ class FleetManager:
         ready = [j for j in self.queue if j.pick not in claimed]
         free = self.sim.idle_robots()
         for robot, job in ALLOCATORS[self.strategy](self.sim, ready, free):
+            if robot.state == RobotState.MOVING:
+                # On its way to park: take the job only if it can drive to the shelf right now.
+                # (It used to take the job, fail to plan, and stop dead off its booked route,
+                # so another robot drove into it: found by property-based testing.)
+                if not self.sim.send(robot, job.pick, check=False):
+                    continue  # keep parking; the job stays in the queue
+            elif not self.sim.send(robot, job.pick, check=False):
+                robot.assign_route([robot.cell])  # stay here; the route is retried next tick
             self.queue.remove(job)
             job.status = JobStatus.ASSIGNED
             job.robot_id = robot.robot_id
@@ -101,8 +115,6 @@ class FleetManager:
             job.empty_moves = self.sim.distance(robot.cell, job.pick)
             robot.job = job.job_id
             robot.homing = False
-            if not self.sim.send(robot, job.pick, check=False):
-                robot.assign_route([robot.cell])  # stop here; the route is retried next tick
             self.sim._log(robot, f"assigned job {job.job_id}")
 
         # A free robot whose battery is too low for every waiting job would otherwise
@@ -143,13 +155,7 @@ class FleetManager:
         if broken.job is not None:
             job = self.jobs[broken.job]
             if job.status == JobStatus.ASSIGNED and job.picked is None:
-                job.status = JobStatus.WAITING
-                job.robot_id = None
-                job.assigned = None
-                broken.job = None
-                self.queue.insert(0, job)  # front of the queue: it has waited long enough
-                self.reassigned += 1
-                self.sim._log(broken, f"job {job.job_id} handed back to the queue")
+                self._hand_back(broken, job, "robot broken")
 
         # 3. Anyone planning to drive through its cell must find another way.
         for robot in self.sim.robots:
@@ -163,6 +169,16 @@ class FleetManager:
                     self.sim.reservations.reserve(robot.robot_id, path, now)
             robot.assign_route(path, to_charger=to_charger and len(path) > 1, homing=homing)
             self.sim._log(robot, f"re-planned around broken robot {broken.robot_id}")
+
+    def _hand_back(self, robot, job: Job, reason: str) -> None:
+        """Give an order the robot hasn't picked yet back to the queue, for another robot."""
+        job.status = JobStatus.WAITING
+        job.robot_id = None
+        job.assigned = None
+        robot.job = None
+        self.queue.insert(0, job)  # front of the queue: it has waited long enough
+        self.reassigned += 1
+        self.sim._log(robot, f"job {job.job_id} handed back to the queue ({reason})")
 
     def _count_robot_time(self) -> None:
         """Tally what every robot spends each second on, for utilisation numbers."""
@@ -195,7 +211,8 @@ class FleetManager:
         for robot in self.sim.robots:
             if robot.state != RobotState.IDLE or robot.job is not None or robot.going_to_charge:
                 continue
-            if self.sim.needs_charge(robot) and self.sim.send_to_charger(robot):
+            low = self.sim.needs_charge(robot)
+            if low and self.sim.send_to_charger(robot):
                 continue  # low battery and a charger is free: go straight there
             if robot.cell in spots:
                 continue  # (a robot waiting for a free charger waits here too, not on a station)
@@ -203,8 +220,22 @@ class FleetManager:
             if not options:
                 return
             spot = min(options, key=lambda s: self.sim.distance(robot.cell, s))
+            if low and not self._can_afford_parking(robot, spot):
+                continue  # wait here for a charger instead (see _can_afford_parking)
             if self.sim.send(robot, spot, check=False, homing=True):
                 taken.add(spot)
+
+    def _can_afford_parking(self, robot, spot) -> bool:
+        """Can a low robot drive to this parking spot and then on to a charger?
+
+        Found by property-based testing: when every charger was busy, a low robot was sent
+        to the nearest free parking spot, which could be across the warehouse. It used up its
+        last charge on the way and stranded. Now it waits where it is until a charger is
+        free (chargers free up within seconds), unless it can afford the drive.
+        """
+        to_spot = self.sim.distance(robot.cell, spot)
+        then_charge = self.sim.distance(spot, self.sim.nearest_charger(spot))
+        return robot.battery - energy_for(to_spot + then_charge) >= SAFETY_MARGIN
 
     def run(self, ticks: int) -> None:
         for _ in range(ticks):

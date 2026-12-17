@@ -1,18 +1,18 @@
 # Requirements traceability matrix
 
-_Generated on 2026-12-16 by `python -m verify trace`, from [the requirements](../requirements/system_requirements.yaml), [the scenario results](../results/verification.md) and the unit test results._
+_Generated on 2026-12-17 by `python -m verify trace`, from [the requirements](../requirements/system_requirements.yaml), [the scenario results](../results/verification.md) and the unit test results._
 
-**23/23 requirements verified**, by 19 scenarios and 47 unit tests.
+**24/24 requirements verified**, by 19 scenarios and 66 unit tests.
 
 A requirement is **VERIFIED** only when it has evidence and every piece of evidence passed. Negative scenarios (expected to FAIL) count as passing evidence when they fail as expected: they show the check would catch the problem.
 
 | ID | Requirement | Priority | Scenarios | Tests | Status |
 |---|---|---|---|---|---|
-| [ARM-KIN-01](#arm-kin-01) | Forward kinematics is exact | must | 0 | 6 | VERIFIED |
-| [ARM-KIN-02](#arm-kin-02) | Inverse kinematics reaches the target or refuses it | must | 0 | 5 | VERIFIED |
-| [ARM-TRJ-01](#arm-trj-01) | Planned moves start and stop smoothly | must | 0 | 3 | VERIFIED |
+| [ARM-KIN-01](#arm-kin-01) | Forward kinematics is exact | must | 0 | 7 | VERIFIED |
+| [ARM-KIN-02](#arm-kin-02) | Inverse kinematics reaches the target or refuses it | must | 0 | 8 | VERIFIED |
+| [ARM-TRJ-01](#arm-trj-01) | Planned moves start and stop smoothly | must | 0 | 4 | VERIFIED |
 | [ARM-CTL-01](#arm-ctl-01) | The arm tracks a planned move accurately | must | 1 | 1 | VERIFIED |
-| [ARM-CTL-02](#arm-ctl-02) | Motor torque stays within its limit | must | 2 | 1 | VERIFIED |
+| [ARM-CTL-02](#arm-ctl-02) | Motor torque stays within its limit | must | 2 | 2 | VERIFIED |
 | [ARM-ROB-01](#arm-rob-01) | Robust to noisy joint sensors | must | 1 | 0 | VERIFIED |
 | [ARM-ROB-02](#arm-rob-02) | Holds a payload three times heavier with no steady error | must | 3 | 1 | VERIFIED |
 | [ARM-ROB-03](#arm-rob-03) | Copes with weak or briefly failing motors | should | 2 | 0 | VERIFIED |
@@ -20,17 +20,18 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [ARM-ROB-05](#arm-rob-05) | Rides through a short sensor dropout | must | 2 | 0 | VERIFIED |
 | [ARM-ROB-06](#arm-rob-06) | One wild sensor reading does not disturb the arm | should | 1 | 0 | VERIFIED |
 | [ARM-TIM-01](#arm-tim-01) | Stable with up to 10 ms of control latency | must | 1 | 0 | VERIFIED |
-| [ARM-SAF-01](#arm-saf-01) | Unsafe commands are rejected before they run | must | 0 | 6 | VERIFIED |
-| [ARM-SAF-02](#arm-saf-02) | The arm safe-stops when something goes wrong while moving | must | 0 | 5 | VERIFIED |
-| [FLT-NAV-01](#flt-nav-01) | Robots find the shortest route around shelves | must | 0 | 3 | VERIFIED |
-| [FLT-SAF-01](#flt-saf-01) | Robots never collide under traffic control | must | 3 | 3 | VERIFIED |
-| [FLT-ENR-01](#flt-enr-01) | No robot runs out of battery | must | 2 | 3 | VERIFIED |
+| [ARM-SAF-01](#arm-saf-01) | Unsafe commands are rejected before they run | must | 0 | 7 | VERIFIED |
+| [ARM-SAF-02](#arm-saf-02) | The arm safe-stops when something goes wrong while moving | must | 0 | 6 | VERIFIED |
+| [FLT-NAV-01](#flt-nav-01) | Robots find the shortest route around shelves | must | 0 | 5 | VERIFIED |
+| [FLT-SAF-01](#flt-saf-01) | Robots never collide under traffic control | must | 3 | 5 | VERIFIED |
+| [FLT-ENR-01](#flt-enr-01) | No robot runs out of battery | must | 2 | 5 | VERIFIED |
 | [FLT-PRF-01](#flt-prf-01) | Six robots keep up with 250 orders per hour | must | 1 | 1 | VERIFIED |
 | [FLT-PRF-02](#flt-prf-02) | Eight robots handle rush hour with four drop-offs | should | 1 | 1 | VERIFIED |
 | [FLT-PRF-03](#flt-prf-03) | The fleet catches up after a demand surge | should | 1 | 0 | VERIFIED |
-| [FLT-ALC-01](#flt-alc-01) | Orders go to the best robots | should | 0 | 2 | VERIFIED |
+| [FLT-ALC-01](#flt-alc-01) | Orders go to the best robots | should | 0 | 3 | VERIFIED |
 | [FLT-REC-01](#flt-rec-01) | The fleet recovers from robot breakdowns | must | 3 | 3 | VERIFIED |
-| [FLT-CPP-01](#flt-cpp-01) | The C++ planner gives exactly the same answers as Python | must | 0 | 3 | VERIFIED |
+| [FLT-CPP-01](#flt-cpp-01) | The C++ planner gives exactly the same answers as Python | must | 0 | 4 | VERIFIED |
+| [VER-INP-01](#ver-inp-01) | Bad test files are rejected with a clear message | must | 0 | 4 | VERIFIED |
 
 ## Evidence
 
@@ -46,6 +47,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_zero_pose_matches_published_values`](../tests/test_six_dof.py) | test | pass |
 | [`test_jacobian_matches_finite_differences`](../tests/test_six_dof.py) | test | pass |
 | [`test_urdf_matches_dh_forward_kinematics`](../tests/test_urdf.py) | test | pass |
+| [`test_the_tool_is_always_within_reach`](../tests/test_properties.py) | test | pass |
 
 ### ARM-KIN-02
 
@@ -58,6 +60,9 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_too_close_is_rejected`](../tests/test_inverse_kinematics.py) | test | pass |
 | [`test_ik_round_trip_on_random_poses`](../tests/test_six_dof.py) | test | pass |
 | [`test_unreachable_target_fails_cleanly`](../tests/test_six_dof.py) | test | pass |
+| [`test_every_ik_solution_puts_the_tool_on_the_target`](../tests/test_properties.py) | test | pass |
+| [`test_ik_refuses_targets_out_of_reach`](../tests/test_properties.py) | test | pass |
+| [`test_numerical_ik_reaches_any_pose_the_arm_can_reach`](../tests/test_properties.py) | test | pass |
 
 ### ARM-TRJ-01
 
@@ -68,6 +73,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_starts_at_start_and_ends_at_goal`](../tests/test_trajectory.py) | test | pass |
 | [`test_starts_and_stops_gently`](../tests/test_trajectory.py) | test | pass |
 | [`test_never_overshoots`](../tests/test_trajectory.py) | test | pass |
+| [`test_planned_moves_start_and_end_at_rest_and_never_overshoot`](../tests/test_properties.py) | test | pass |
 
 ### ARM-CTL-01
 
@@ -87,6 +93,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [arm_nominal](../scenarios/arm_nominal.yaml) | scenario | pass (expected PASS, got PASS) |
 | [arm_sensor_noise](../scenarios/arm_sensor_noise.yaml) | scenario | pass (expected PASS, got PASS) |
 | [`test_output_is_limited_and_integral_does_not_wind_up`](../tests/test_pid.py) | test | pass |
+| [`test_pid_never_commands_more_than_the_torque_limit`](../tests/test_properties.py) | test | pass |
 
 ### ARM-ROB-01
 
@@ -161,6 +168,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_nan_is_rejected`](../tests/test_safety.py) | test | pass |
 | [`test_sudden_jump_is_rejected`](../tests/test_safety.py) | test | pass |
 | [`test_tool_below_table_is_rejected`](../tests/test_safety.py) | test | pass |
+| [`test_any_non_number_in_a_command_is_rejected`](../tests/test_properties.py) | test | pass |
 
 ### ARM-SAF-02
 
@@ -173,6 +181,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_monitor_stops_on_over_speed`](../tests/test_safety.py) | test | pass |
 | [`test_monitor_stops_on_nan_reading`](../tests/test_safety.py) | test | pass |
 | [`test_watchdog_stops_when_data_goes_stale`](../tests/test_safety.py) | test | pass |
+| [`test_safe_stop_always_brakes_forwards`](../tests/test_properties.py) | test | pass |
 
 ### FLT-NAV-01
 
@@ -183,6 +192,8 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_path_goes_around_a_shelf`](../tests/test_planner.py) | test | pass |
 | [`test_unreachable_goal_returns_empty_path`](../tests/test_planner.py) | test | pass |
 | [`test_astar_matches_dijkstra_and_expands_fewer_cells`](../tests/test_planner.py) | test | pass |
+| [`test_astar_finds_a_shortest_valid_route_on_any_map`](../tests/test_properties.py) | test | pass |
+| [`test_distance_maps_belong_to_their_own_map`](../tests/test_properties.py) | test | pass |
 
 ### FLT-SAF-01
 
@@ -196,6 +207,8 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_head_on_swap_is_not_allowed`](../tests/test_traffic.py) | test | pass |
 | [`test_planner_waits_for_a_crossing_robot`](../tests/test_traffic.py) | test | pass |
 | [`test_busy_fleet_with_reservations_never_collides`](../tests/test_traffic.py) | test | pass |
+| [`test_booked_routes_never_collide_on_any_map`](../tests/test_properties.py) | test | pass |
+| [`test_any_fleet_up_to_full_capacity_never_collides_or_runs_flat`](../tests/test_properties.py) | test | pass |
 
 ### FLT-ENR-01
 
@@ -208,6 +221,8 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_energy_aware_policy_refuses_a_trip_it_cannot_return_from`](../tests/test_fleet_sim.py) | test | pass |
 | [`test_only_one_robot_per_charger`](../tests/test_fleet_sim.py) | test | pass |
 | [`test_energy_aware_fleet_never_strands_but_naive_low_threshold_does`](../tests/test_fleet_sim.py) | test | pass |
+| [`test_any_fleet_up_to_full_capacity_never_collides_or_runs_flat`](../tests/test_properties.py) | test | pass |
+| [`test_breakdowns_never_leave_a_robot_with_a_flat_battery`](../tests/test_properties.py) | test | pass |
 
 ### FLT-PRF-01
 
@@ -243,6 +258,7 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 |---|---|---|
 | [`test_greedy_vs_optimal_on_a_classic_case`](../tests/test_jobs_allocation.py) | test | pass |
 | [`test_allocators_respect_the_battery_check`](../tests/test_jobs_allocation.py) | test | pass |
+| [`test_optimal_allocation_never_drives_further_than_greedy`](../tests/test_properties.py) | test | pass |
 
 ### FLT-REC-01
 
@@ -266,3 +282,15 @@ A requirement is **VERIFIED** only when it has evidence and every piece of evide
 | [`test_grid_astar_matches_python`](../tests/test_cpp_core.py) | test | pass |
 | [`test_space_time_astar_matches_python`](../tests/test_cpp_core.py) | test | pass |
 | [`test_whole_simulation_is_identical_with_either_backend`](../tests/test_cpp_core.py) | test | pass |
+| [`test_cpp_planner_matches_python_on_any_map`](../tests/test_properties.py) | test | pass |
+
+### VER-INP-01
+
+**Bad test files are rejected with a clear message.** A malformed scenario or requirements file must be rejected with a message that says what to fix, never a Python crash, whatever it contains.
+
+| Evidence | Kind | Result |
+|---|---|---|
+| [`test_scenario_parser_rejects_bad_files_cleanly`](../tests/test_properties.py) | test | pass |
+| [`test_requirements_parser_rejects_bad_files_cleanly`](../tests/test_properties.py) | test | pass |
+| [`test_invalid_scenarios_explain_the_problem`](../tests/test_verify.py) | test | pass |
+| [`test_bad_requirements_are_explained`](../tests/test_trace.py) | test | pass |

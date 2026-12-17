@@ -1,6 +1,6 @@
 # Fleet Management System: Technical Report
 
-_Generated on 2026-12-15 by `experiments/build_fleet_report.py` from the files in `results/`._
+_Generated on 2026-12-17 by `experiments/build_fleet_report.py` from the files in `results/`._
 
 A simulated fleet of warehouse robots that takes orders, assigns them to robots, plans collision-free routes, manages batteries and charging, and recovers from breakdowns. Everything is built from first principles in Python and measured with repeatable experiments.
 
@@ -133,7 +133,7 @@ flowchart LR
 | Setup | Delivered/hour | Mean order time (s) | 95th pct wait (s) | Collisions/hour | Breakdowns | Orders handed to another robot | Stranded |
 |---|---|---|---|---|---|---|---|
 | no faults | 241 | 60 | 59 | 0.0 | 0.0 | 0.0 | 0.0 |
-| no recovery | 234 | 120 | 290 | 13.1 | 10.9 | 0.0 | 0.0 |
+| no recovery | 234 | 120 | 290 | 13.0 | 10.9 | 0.0 | 0.0 |
 | recovery, 10 s watchdog | 239 | 87 | 168 | 0.5 | 10.9 | 1.9 | 0.0 |
 | recovery, 3 s watchdog | 239 | 84 | 134 | 0.4 | 10.9 | 1.5 | 0.0 |
 | recovery, 1 s watchdog | 240 | 77 | 107 | 0.5 | 10.9 | 1.4 | 0.0 |
@@ -160,7 +160,7 @@ Demand of 600 orders/hour (more than any fleet here can deliver), 60 simulated m
 | 2 drop-offs | 4 | 318 | 6 | 80 | 80% | 0.0 | 0.0 |
 | 2 drop-offs | 6 | 360 | 11 | 60 | 82% | 0.0 | 0.0 |
 | 2 drop-offs | 8 | 358 | 14 | 45 | 85% | 0.0 | 0.0 |
-| 2 drop-offs | 10 | 88 | 107 | 9 | 86% | 0.0 | 3.5 |
+| 2 drop-offs | 10 | 160 | 215 | 16 | 86% | 0.0 | 2.2 |
 | 4 drop-offs | 2 | 249 | 11 | 125 | 87% | 0.0 | 0.0 |
 | 4 drop-offs | 4 | 437 | 25 | 109 | 84% | 0.0 | 0.0 |
 | 4 drop-offs | 6 | 526 | 8 | 88 | 81% | 0.0 | 0.0 |

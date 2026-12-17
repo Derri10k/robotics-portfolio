@@ -5,7 +5,7 @@
 | Setup | Delivered/hour | Mean order time (s) | 95th pct wait (s) | Collisions/hour | Breakdowns | Orders handed to another robot | Stranded |
 |---|---|---|---|---|---|---|---|
 | no faults | 241 | 60 | 59 | 0.0 | 0.0 | 0.0 | 0.0 |
-| no recovery | 234 | 120 | 290 | 13.1 | 10.9 | 0.0 | 0.0 |
+| no recovery | 234 | 120 | 290 | 13.0 | 10.9 | 0.0 | 0.0 |
 | recovery, 10 s watchdog | 239 | 87 | 168 | 0.5 | 10.9 | 1.9 | 0.0 |
 | recovery, 3 s watchdog | 239 | 84 | 134 | 0.4 | 10.9 | 1.5 | 0.0 |
 | recovery, 1 s watchdog | 240 | 77 | 107 | 0.5 | 10.9 | 1.4 | 0.0 |

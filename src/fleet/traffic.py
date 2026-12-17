@@ -94,12 +94,15 @@ class ReservationTable:
                 del table[key]
 
 
-_distance_maps: dict[tuple[int, Cell], dict[Cell, int]] = {}
-
-
 def distances_to(warehouse: Warehouse, goal: Cell) -> dict[Cell, int]:
-    """True driving distance from every cell to the goal (breadth-first search, cached)."""
-    key = (id(warehouse), goal)
+    """True driving distance from every cell to the goal (breadth-first search, cached).
+
+    The cache is stored on the warehouse itself. (It used to be a global dict keyed by
+    id(warehouse), but Python reuses the id of a deleted object, so a new map could get
+    an old map's distances. Property-based testing found this; see docs/PROPERTY_TESTING.md.)
+    """
+    _distance_maps = warehouse.__dict__.setdefault("_distance_cache", {})
+    key = goal
     if key not in _distance_maps:
         dist = {goal: 0}
         frontier = deque([goal])

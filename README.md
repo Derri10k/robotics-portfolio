@@ -10,7 +10,7 @@ It's organised as three connected projects:
 |---|---|---|
 | 1 | **Motion-Control Laboratory**: kinematics, trajectory planning, PID control and performance evaluation for a robot arm | Complete: see the [lab report](docs/LAB_REPORT.md) |
 | 2 | **Fleet Management System**: warehouse robots that take jobs, navigate, avoid conflicts and recover from failures | Complete: simulation, ROS 2 with RViz and a C++ planner core. See the [fleet report](docs/FLEET_REPORT.md) |
-| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md) and [fault tolerance limits](results/fault_tolerance.md) |
+| 3 | **Verification Platform**: automated scenario testing, fault injection and CI reports for projects 1 and 2 | In progress: scenario runner, [verification report](results/verification.md), [traceability matrix](docs/TRACEABILITY.md), [fault tolerance limits](results/fault_tolerance.md) and [property-based testing](docs/PROPERTY_TESTING.md) |
 
 The fleet system reuses the motion-control package, and the verification platform tests both.
 
@@ -277,6 +277,17 @@ Some of the limits found: the arm tolerates up to 16 ms of control latency and t
 
 The [system requirements](requirements/system_requirements.yaml) say what the arm and the fleet must do, such as *FLT-SAF-01: robots never collide under traffic control*. Each one lists its evidence: the scenarios and unit tests that prove it. `python -m verify trace` reads the latest scenario and test results and writes the [traceability matrix](docs/TRACEABILITY.md), which shows, for every requirement, whether it is **VERIFIED** (all its evidence passed), **FAILED**, **INCOMPLETE** (a linked test was renamed or skipped) or **NOT COVERED**. CI builds the matrix on every push and fails if any *must* requirement is not verified. Unit tests also check that every linked test exists and that every scenario verifies at least one requirement.
 
+### Property-based testing
+
+Example tests check a few hand-picked cases. [Property-based tests](tests/test_properties.py) state a rule that must hold for **every** input, and the [Hypothesis](https://hypothesis.readthedocs.io) library tries hundreds of random inputs to break it. For example: "on any random warehouse map, routes booked through the reservation table never collide", or "any fleet, up to full capacity, never runs a battery flat".
+
+There are 18 properties across the arm, the fleet and the verification tools. They found **7 real bugs**, including a cache that mixed up warehouse maps, a robot that stopped off its booked route and got driven into, and robots running flat after long detours. All were fixed. In 3,000 random fleets, safety failures fell from 12 to 2, and the 2 left are a documented rare case. Full write-up: [docs/PROPERTY_TESTING.md](docs/PROPERTY_TESTING.md).
+
+```bash
+python -m pytest tests/test_properties.py                               # 50 examples per property
+HYPOTHESIS_PROFILE=thorough python -m pytest tests/test_properties.py   # 2,000 fresh random examples
+```
+
 ## Project layout
 
 ```
@@ -318,7 +329,7 @@ docs/                 images for this README
   - [x] Scenario files, requirement checks and a test runner with reports
   - [x] Requirements traceability matrix
   - [x] Fault-injection library for the arm and the fleet
-  - [ ] Property-based testing (Hypothesis)
+  - [x] Property-based testing (Hypothesis)
   - [ ] Monte Carlo campaigns with confidence intervals
   - [ ] Regression baselines in CI
   - [ ] HTML verification dashboard

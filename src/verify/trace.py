@@ -96,9 +96,13 @@ def load_requirements(path: str | Path) -> list[SystemRequirement]:
         seen.add(req_id)
         if item["priority"] not in PRIORITIES:
             raise ScenarioError(f"{where}: priority must be one of {PRIORITIES}")
-        refs = list(item["verified_by"] or [])
+        refs = item["verified_by"] or []
+        if not isinstance(refs, list):
+            raise ScenarioError(
+                f"{where}: verified_by must be a list, one evidence per line starting with '- '"
+            )
         for ref in refs:
-            if not str(ref).startswith(("scenario:", "test:")):
+            if not isinstance(ref, str) or not ref.startswith(("scenario:", "test:")):
                 raise ScenarioError(f"{where}: evidence {ref!r} must start with 'scenario:' or 'test:'")
         found.append(SystemRequirement(req_id, str(item["title"]), str(item["text"]), item["priority"], refs))
     return found

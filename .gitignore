@@ -13,3 +13,4 @@ log/
 !docs/*.png
 src/fleet/*.so
 results/junit.xml
+.hypothesis/

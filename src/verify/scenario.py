@@ -119,22 +119,33 @@ class Scenario:
         expect = data.get("expect", "pass")
         if expect not in ("pass", "fail"):
             raise ScenarioError(f"{where}: expect must be 'pass' or 'fail'")
+        requirements = data["requirements"]
+        if not isinstance(requirements, list) or not requirements:
+            raise ScenarioError(f"{where}: requirements must be a list, one per line starting with '- '")
+        params = data.get("params") or {}
+        if not isinstance(params, dict):
+            raise ScenarioError(f"{where}: params must be 'name: value' lines")
         faults = data.get("faults") or []
-        if not all(isinstance(f, dict) and "type" in f for f in faults):
-            raise ScenarioError(f"{where}: every fault needs a 'type'")
-        seeds = int(data.get("seeds", 1))
-        if seeds < 1:
-            raise ScenarioError(f"{where}: seeds must be at least 1")
+        if not isinstance(faults, list) or not all(
+            isinstance(f, dict) and isinstance(f.get("type"), str) for f in faults
+        ):
+            raise ScenarioError(f"{where}: faults must be a list, and every fault needs a 'type'")
+        seeds = data.get("seeds", 1)
+        if isinstance(seeds, bool) or not isinstance(seeds, int) or seeds < 1:
+            raise ScenarioError(f"{where}: seeds must be a whole number, at least 1")
+        tags = data.get("tags") or []
+        if not isinstance(tags, list):
+            raise ScenarioError(f"{where}: tags must be a list, like [arm, fault]")
         return cls(
             name=str(data["name"]),
             system=data["system"],
-            requirements=[Requirement.parse(r) for r in data["requirements"]],
-            params=dict(data.get("params") or {}),
+            requirements=[Requirement.parse(r) for r in requirements],
+            params=dict(params),
             faults=list(faults),
             seeds=seeds,
             expect=expect,
             description=str(data.get("description", "")).strip(),
-            tags=list(data.get("tags") or []),
+            tags=[str(t) for t in tags],
             path=path,
         )
 

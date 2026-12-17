@@ -27,13 +27,14 @@ from dataclasses import dataclass, field
 
 from fleet.faults import Breakdown
 from fleet.planner import astar
-from fleet.robot import Robot, RobotState, energy_for
-from fleet.traffic import ReservationTable, count_conflicts, space_time_astar
+from fleet.robot import MOVE_COST, Robot, RobotState, energy_for
+from fleet.traffic import MAX_DETOUR, ReservationTable, count_conflicts, space_time_astar
 from fleet.warehouse import Cell, Warehouse
 
 POLICIES = ("naive", "energy-aware")
 BACKENDS = ("python", "cpp")
 TRAFFIC_MODES = ("none", "reserve")
+SAFETY_MARGIN = 2.0  # battery (%) a detour to park or charge must leave on arrival at a charger
 SHARE_LEVEL = 80.0  # a charging robot above this gives up its charger to a robot that needs it
 
 
@@ -165,30 +166,51 @@ class FleetSimulator:
         """Plan a route to goal and start driving. Returns False if the policy says no."""
         if check and not self.can_accept(robot, goal):
             return False
-        path = self.plan(robot, goal)
+        path = self.plan(robot, goal, battery_limited=homing)
         if path is None:
             return False
         robot.assign_route(path, homing=homing)
         self._log(robot, f"heading to {goal}")
         return True
 
-    def plan(self, robot: Robot, goal: Cell) -> list[Cell] | None:
-        """A route for this robot, using the traffic mode. None if no safe route exists right now."""
+    def plan(self, robot: Robot, goal: Cell, battery_limited: bool = False) -> list[Cell] | None:
+        """A route for this robot, using the traffic mode. None if no safe route exists right now.
+
+        battery_limited: for trips to park or charge, a long detour is only allowed if the
+        battery can afford it and still reach a charger (see affordable_detour).
+        """
         if self.traffic == "none":
             return astar(self.warehouse, robot.cell, goal).path
         # First look for a route that waits rather than detours (saves battery);
         # if a parked robot blocks every short route, accept a longer detour.
+        detour = self.affordable_detour(robot, goal) if battery_limited else None
+        if detour is not None and detour <= MAX_DETOUR:
+            detour = 0  # can't afford more than the normal search allows: no fallback
         if self.backend == "cpp":
             args = (self._grid, self.reservations, robot.robot_id, robot.cell, goal, self.tick)
-            path = self._core.space_time_astar(*args) or self._core.space_time_astar(*args, max_detour=-1)
+            path = self._core.space_time_astar(*args)
+            if path is None and detour != 0:
+                path = self._core.space_time_astar(*args, max_detour=-1 if detour is None else detour)
         else:
             args = (self.warehouse, self.reservations, robot.robot_id, robot.cell, goal, self.tick)
-            path = space_time_astar(*args) or space_time_astar(*args, max_detour=None)
+            path = space_time_astar(*args)
+            if path is None and detour != 0:
+                path = space_time_astar(*args, max_detour=detour)
         if path is None:
             self.failed_plans += 1
             return None
         self.reservations.reserve(robot.robot_id, path, self.tick)
         return path
+
+    def affordable_detour(self, robot: Robot, goal: Cell) -> int:
+        """Extra cells this robot can drive on the way to goal and still reach a charger after.
+
+        Found by property-based testing: a robot with little battery left, heading to park or
+        to charge, could be given a very long detour around traffic and run flat on the way.
+        """
+        after = self.distance(goal, self.nearest_charger(goal))
+        spare = robot.battery - SAFETY_MARGIN - energy_for(self.distance(robot.cell, goal) + after)
+        return max(0, int(spare / MOVE_COST))
 
     def free_chargers(self) -> list[Cell]:
         """Chargers that no robot is standing on or driving to. One robot per charger."""
@@ -201,7 +223,7 @@ class FleetSimulator:
         if not free:
             return False
         charger = min(free, key=lambda c: self.distance(robot.cell, c))
-        path = self.plan(robot, charger)
+        path = self.plan(robot, charger, battery_limited=True)
         if path is None:
             return False
         robot.assign_route(path, to_charger=True)

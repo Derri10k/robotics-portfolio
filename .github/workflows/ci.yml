@@ -38,7 +38,10 @@ jobs:
             -Dpybind11_DIR=$(python -m pybind11 --cmakedir) -DPython_EXECUTABLE=$(which python)
           cmake --build build/fleet_core -j
           ctest --test-dir build/fleet_core --output-on-failure
-      - run: python -m pytest --cov-report=xml
+      - name: Run the tests (property-based tests try 300 examples each)
+        run: python -m pytest --cov-report=xml
+        env:
+          HYPOTHESIS_PROFILE: ci
       - name: Run the experiments
         run: |
           python experiments/tuning_sweep.py

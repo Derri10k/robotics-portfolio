@@ -22,6 +22,7 @@ requirements:
       - test:tests/test_six_dof.py::test_zero_pose_matches_published_values
       - test:tests/test_six_dof.py::test_jacobian_matches_finite_differences
       - test:tests/test_urdf.py::test_urdf_matches_dh_forward_kinematics
+      - test:tests/test_properties.py::test_the_tool_is_always_within_reach
 
   - id: ARM-KIN-02
     title: Inverse kinematics reaches the target or refuses it
@@ -33,6 +34,9 @@ requirements:
       - test:tests/test_inverse_kinematics.py::test_too_close_is_rejected
       - test:tests/test_six_dof.py::test_ik_round_trip_on_random_poses
       - test:tests/test_six_dof.py::test_unreachable_target_fails_cleanly
+      - test:tests/test_properties.py::test_every_ik_solution_puts_the_tool_on_the_target
+      - test:tests/test_properties.py::test_ik_refuses_targets_out_of_reach
+      - test:tests/test_properties.py::test_numerical_ik_reaches_any_pose_the_arm_can_reach
 
   - id: ARM-TRJ-01
     title: Planned moves start and stop smoothly
@@ -42,6 +46,7 @@ requirements:
       - test:tests/test_trajectory.py::test_starts_at_start_and_ends_at_goal
       - test:tests/test_trajectory.py::test_starts_and_stops_gently
       - test:tests/test_trajectory.py::test_never_overshoots
+      - test:tests/test_properties.py::test_planned_moves_start_and_end_at_rest_and_never_overshoot
 
   # --- Robot arm: control performance --------------------------------------------------------
   - id: ARM-CTL-01
@@ -60,6 +65,7 @@ requirements:
       - scenario:arm_nominal
       - scenario:arm_sensor_noise
       - test:tests/test_pid.py::test_output_is_limited_and_integral_does_not_wind_up
+      - test:tests/test_properties.py::test_pid_never_commands_more_than_the_torque_limit
 
   # --- Robot arm: robustness -----------------------------------------------------------------
   - id: ARM-ROB-01
@@ -128,6 +134,7 @@ requirements:
       - test:tests/test_safety.py::test_nan_is_rejected
       - test:tests/test_safety.py::test_sudden_jump_is_rejected
       - test:tests/test_safety.py::test_tool_below_table_is_rejected
+      - test:tests/test_properties.py::test_any_non_number_in_a_command_is_rejected
 
   - id: ARM-SAF-02
     title: The arm safe-stops when something goes wrong while moving
@@ -139,6 +146,7 @@ requirements:
       - test:tests/test_safety.py::test_monitor_stops_on_over_speed
       - test:tests/test_safety.py::test_monitor_stops_on_nan_reading
       - test:tests/test_safety.py::test_watchdog_stops_when_data_goes_stale
+      - test:tests/test_properties.py::test_safe_stop_always_brakes_forwards
 
   # --- Fleet: navigation and safety ----------------------------------------------------------
   - id: FLT-NAV-01
@@ -149,6 +157,8 @@ requirements:
       - test:tests/test_planner.py::test_path_goes_around_a_shelf
       - test:tests/test_planner.py::test_unreachable_goal_returns_empty_path
       - test:tests/test_planner.py::test_astar_matches_dijkstra_and_expands_fewer_cells
+      - test:tests/test_properties.py::test_astar_finds_a_shortest_valid_route_on_any_map
+      - test:tests/test_properties.py::test_distance_maps_belong_to_their_own_map
 
   - id: FLT-SAF-01
     title: Robots never collide under traffic control
@@ -161,6 +171,8 @@ requirements:
       - test:tests/test_traffic.py::test_head_on_swap_is_not_allowed
       - test:tests/test_traffic.py::test_planner_waits_for_a_crossing_robot
       - test:tests/test_traffic.py::test_busy_fleet_with_reservations_never_collides
+      - test:tests/test_properties.py::test_booked_routes_never_collide_on_any_map
+      - test:tests/test_properties.py::test_any_fleet_up_to_full_capacity_never_collides_or_runs_flat
 
   - id: FLT-ENR-01
     title: No robot runs out of battery
@@ -172,6 +184,8 @@ requirements:
       - test:tests/test_fleet_sim.py::test_energy_aware_policy_refuses_a_trip_it_cannot_return_from
       - test:tests/test_fleet_sim.py::test_only_one_robot_per_charger
       - test:tests/test_fleet_sim.py::test_energy_aware_fleet_never_strands_but_naive_low_threshold_does
+      - test:tests/test_properties.py::test_any_fleet_up_to_full_capacity_never_collides_or_runs_flat
+      - test:tests/test_properties.py::test_breakdowns_never_leave_a_robot_with_a_flat_battery
 
   # --- Fleet: performance --------------------------------------------------------------------
   - id: FLT-PRF-01
@@ -204,6 +218,7 @@ requirements:
     verified_by:
       - test:tests/test_jobs_allocation.py::test_greedy_vs_optimal_on_a_classic_case
       - test:tests/test_jobs_allocation.py::test_allocators_respect_the_battery_check
+      - test:tests/test_properties.py::test_optimal_allocation_never_drives_further_than_greedy
 
   # --- Fleet: failures -----------------------------------------------------------------------
   - id: FLT-REC-01
@@ -227,3 +242,15 @@ requirements:
       - test:tests/test_cpp_core.py::test_grid_astar_matches_python
       - test:tests/test_cpp_core.py::test_space_time_astar_matches_python
       - test:tests/test_cpp_core.py::test_whole_simulation_is_identical_with_either_backend
+      - test:tests/test_properties.py::test_cpp_planner_matches_python_on_any_map
+
+  # --- Verification platform -------------------------------------------------------------------
+  - id: VER-INP-01
+    title: Bad test files are rejected with a clear message
+    text: A malformed scenario or requirements file must be rejected with a message that says what to fix, never a Python crash, whatever it contains.
+    priority: must
+    verified_by:
+      - test:tests/test_properties.py::test_scenario_parser_rejects_bad_files_cleanly
+      - test:tests/test_properties.py::test_requirements_parser_rejects_bad_files_cleanly
+      - test:tests/test_verify.py::test_invalid_scenarios_explain_the_problem
+      - test:tests/test_trace.py::test_bad_requirements_are_explained
