@@ -58,20 +58,20 @@ MODEL = """| Aspect | Model |
 | Traffic | Space-time reservations: no two robots in one cell at once, no head-on swaps |
 | Faults | Random breakdowns (MTBF), fixed repair time, 1 s heartbeats and a watchdog |"""
 
-DISCUSSION = """**Where the time goes.** Driving empty to the shelf is pure waste, so allocation that minimises it
-(the Hungarian algorithm) lifts throughput most when the fleet is busiest. Under light load every
-strategy keeps up and the choice hardly matters.
+DISCUSSION = """**Allocation.** Empty travel to the shelf does no useful work, so distance-minimising allocation
+(the Hungarian algorithm) has the largest effect when the fleet is busiest. Under light load all
+strategies keep up.
 
-**Safety has a price, and it is small.** Reservation-based traffic removes every collision in normal
-operation for a few percent of throughput, because robots sometimes wait for each other.
+**Traffic control.** Reservation-based traffic removes all collisions in normal operation at a cost
+of a few percent of throughput, because robots sometimes wait for each other.
 
-**Failures need detection, not just planning.** A plan is only as good as the information behind it:
-after a breakdown, other robots trust the broken robot's stale bookings. A heartbeat watchdog closes
-most of that gap; the last second before detection is what onboard safety sensors are for.
+**Failure handling.** After a breakdown, the other robots still plan around the broken robot's stale
+reservations. A heartbeat watchdog closes most of this gap. Collisions in the second before
+detection would need onboard obstacle sensing.
 
-**Bottlenecks move.** With 2 drop-off stations, adding robots stops helping early and eventually causes
-gridlock. With 4 stations the same floor delivers far more. Capacity planning is about finding the
-bottleneck first, then sizing the fleet."""
+**Capacity.** With 2 drop-off stations, throughput stops increasing early and too many robots cause
+gridlock. With 4 stations the same floor delivers far more, so station capacity should be sized
+before the fleet."""
 
 LIMITATIONS = """- A grid world with discrete 1 s steps: no acceleration, turning time or robot footprint.
 - Prioritised planning is fast but not complete: in dense traffic it can fail to find plans that exist,
@@ -103,7 +103,7 @@ def main():
     traffic_cost = find("traffic.md", r"cost of (\d+)% throughput")
     fault_before = find("failures.md", r"cause about (\d+) collisions")
     fault_after = find("failures.md", r"drops to ([\d.]+) an hour")
-    stations = find("fleet_sizing.md", r"(\d+)% more\. Fixing")
+    stations = find("fleet_sizing.md", r"(\d+)% more\.")
     cpp = find("cpp_benchmark.md", r"run (\d+)x \(space-time")
     summary = [
         f"- **Path planning:** A* searched {astar}% fewer cells than Dijkstra for the same shortest paths.",

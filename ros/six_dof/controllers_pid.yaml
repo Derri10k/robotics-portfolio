@@ -1,4 +1,4 @@
-# ros2_control configuration for OUR C++ controller (ros/rmcl_controllers).
+# ros2_control configuration for the C++ controller (ros/rmcl_controllers).
 # The arm's joints take torque (effort) commands, so the PID does all the work,
 # including holding the arm up against gravity.
 controller_manager:

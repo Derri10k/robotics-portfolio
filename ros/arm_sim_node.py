@@ -1,7 +1,7 @@
-"""ROS 2 node: our simulated arm, controlled by PID, talking over ROS topics.
+"""ROS 2 node: the simulated arm, controlled by PID, talking over ROS topics.
 
 What it does, 50 times per second:
-  1. Runs the motor simulation and PID controller (the same code from steps 3-5).
+  1. Runs the motor simulation and PID controller.
   2. Publishes the arm's joint angles on /joint_states, so RViz can draw it.
   3. Publishes the tip tracking error on /tracking_error.
 

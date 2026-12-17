@@ -122,7 +122,7 @@ flowchart LR
 
 #### Findings
 
-- Without traffic control, 8 robots would collide about 350 times an hour. In a real warehouse that is not an option.
+- Without traffic control, 8 robots would collide about 350 times an hour.
 - With space-time reservations there were 0 collisions in every run, at a cost of 4% throughput with 8 robots (robots sometimes wait for each other).
 - More robots help less and less: going from 6 to 8 robots adds only 2 deliveries/hour. The two drop-off stations become the bottleneck, so the next improvement is a layout change, not more robots.
 
@@ -141,7 +141,7 @@ flowchart LR
 #### Findings
 
 - Without recovery, breakdowns cause about 13 collisions an hour: the other robots still trust the broken robot's old bookings and drive into it.
-- With the watchdog and recovery, that drops to 0.5 an hour. Every remaining collision happens within a second of a breakdown, before any watchdog could notice. Real robots cover exactly this gap with a second, independent safety layer: onboard obstacle sensors and a safety stop.
+- With the watchdog and recovery, that drops to 0.5 an hour. Every remaining collision happens within a second of a breakdown, before any watchdog could notice. On real robots this gap is covered by an independent safety layer: onboard obstacle sensing and a protective stop.
 - A faster watchdog mainly improves service: with a 1 s timeout orders take 77 s on average and the 95th-percentile wait is 107 s, against 87 s and 168 s with a 10 s timeout.
 - Breakdowns still cost time compared with no faults (60 s per order), mostly because an item already on a broken robot has to wait for the repair.
 - No robot ran out of battery in any setup.
@@ -170,7 +170,7 @@ Demand of 600 orders/hour (more than any fleet here can deliver), 60 simulated m
 #### Findings
 
 - With 2 drop-off stations the warehouse tops out at about 360 deliveries/hour, reached with 6 robots; more robots add almost nothing. The stations are the bottleneck: robots queue to hand over their items.
-- With 4 stations the same floor reaches about 572 deliveries/hour with 8 robots, 59% more. Fixing the bottleneck beats buying robots.
+- With 4 stations the same floor reaches about 572 deliveries/hour with 8 robots, 59% more.
 - Past the peak it gets worse, not just flat: with 10 robots and 2 stations the fleet jams. Robots waiting for a station block the aisles, others wait behind them, and throughput collapses (some even run flat while stuck). This is congestion collapse, and a known limit of simple prioritised planning. Real systems cap the number of robots per zone for this reason.
 - Capacity planning: pick the smallest fleet that reaches the demand you need on the chosen layout, and stay below the point where adding robots stops helping.
 
@@ -193,20 +193,20 @@ Python vs the C++ port (pybind11 bindings) of the same algorithms. Timings depen
 
 ## 4. Discussion
 
-**Where the time goes.** Driving empty to the shelf is pure waste, so allocation that minimises it
-(the Hungarian algorithm) lifts throughput most when the fleet is busiest. Under light load every
-strategy keeps up and the choice hardly matters.
+**Allocation.** Empty travel to the shelf does no useful work, so distance-minimising allocation
+(the Hungarian algorithm) has the largest effect when the fleet is busiest. Under light load all
+strategies keep up.
 
-**Safety has a price, and it is small.** Reservation-based traffic removes every collision in normal
-operation for a few percent of throughput, because robots sometimes wait for each other.
+**Traffic control.** Reservation-based traffic removes all collisions in normal operation at a cost
+of a few percent of throughput, because robots sometimes wait for each other.
 
-**Failures need detection, not just planning.** A plan is only as good as the information behind it:
-after a breakdown, other robots trust the broken robot's stale bookings. A heartbeat watchdog closes
-most of that gap; the last second before detection is what onboard safety sensors are for.
+**Failure handling.** After a breakdown, the other robots still plan around the broken robot's stale
+reservations. A heartbeat watchdog closes most of this gap. Collisions in the second before
+detection would need onboard obstacle sensing.
 
-**Bottlenecks move.** With 2 drop-off stations, adding robots stops helping early and eventually causes
-gridlock. With 4 stations the same floor delivers far more. Capacity planning is about finding the
-bottleneck first, then sizing the fleet.
+**Capacity.** With 2 drop-off stations, throughput stops increasing early and too many robots cause
+gridlock. With 4 stations the same floor delivers far more, so station capacity should be sized
+before the fleet.
 
 ## 5. Limitations
 

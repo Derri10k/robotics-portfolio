@@ -1,7 +1,7 @@
 # Gazebo Tracking Results: pid_controller
 
-Pick-and-place routine planned with our numerical IK and quintic trajectories,
-executed by our C++ PidEffortController (torque commands, one PID per joint) in Gazebo with gravity and joint friction.
+Pick-and-place routine planned with the numerical IK and quintic trajectories,
+executed by the C++ PidEffortController (torque commands, one PID per joint) in Gazebo with gravity and joint friction.
 
 | joint | max error (deg) | RMS error (deg) | peak torque (N·m) |
 |---|---|---|---|

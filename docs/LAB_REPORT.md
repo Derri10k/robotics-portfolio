@@ -1,17 +1,17 @@
 # Robot Motion-Control Laboratory: Lab Report
 
-_Generated 2026-12-15 by `experiments/build_report.py` from the files in `results/`._
+_Generated 2026-12-17 by `experiments/build_report.py` from the files in `results/`._
 
 ## Summary
 
-A robot-arm motion-control stack built from first principles and then integrated with the standard ROS 2 tools: kinematics, trajectory planning, PID control, a custom C++ ros2_control controller, MoveIt 2 planning, Gazebo physics, and a safety layer verified by fault injection. Every result below is reproducible from this repository, and most of it is re-run automatically in CI.
+A motion-control stack for a robot arm, integrated with ROS 2: kinematics, trajectory planning, PID control, a custom C++ ros2_control controller, MoveIt 2 planning, Gazebo physics, and a safety layer verified by fault injection. All results are reproducible from this repository, and most are re-run in CI.
 
 **Key results**
 
 - **Numerical IK (6-DOF):** 99.7 % success, 0.80 ms median solve time (warm start).
 - **PID tuning:** best gains kp = 160, ki = 100, kd = 16, rise time 0.163 s, overshoot 3.18 %.
 - **Gazebo tracking, standard position controller:** worst joint error 0.46 deg.
-- **Gazebo tracking, our C++ torque controller:** worst joint error 1.71 deg, peak torque 44.20 N·m.
+- **Gazebo tracking, C++ torque controller:** worst joint error 1.71 deg, peak torque 44.20 N·m.
 - **MoveIt 2 around a wall:** 7 of 7 moves planned and executed; the naive path had 10 of 41 states in collision.
 - **Fault injection:** 8 of 8 scenarios passed.
 
@@ -35,12 +35,12 @@ flowchart LR
     G -->|joint states| SUP
 ```
 
-The core maths lives in a plain Python package with no ROS dependency, so it can be unit-tested in milliseconds. ROS 2 nodes wrap it. The URDF is generated from the same DH table the maths uses, and a test proves that the two agree.
+The core library is a Python package with no ROS dependency, which keeps its unit tests fast. ROS 2 nodes wrap it. The URDF is generated from the same DH table the maths uses, and a test checks that the two agree.
 
 ## 2. Methods
 
 - **Kinematics:** forward kinematics from Denavit-Hartenberg parameters. Inverse kinematics is closed-form for the 2-link arm and damped least squares (Levenberg-Marquardt) for the 6-DOF arm, with random restarts.
-- **Trajectories:** quintic polynomials, so velocity and acceleration are zero at both ends, with no jerk spikes. Our C++ controller uses cubic Hermite interpolation between waypoints.
+- **Trajectories:** quintic polynomials, so velocity and acceleration are zero at both ends, with no jerk spikes. The C++ controller uses cubic Hermite interpolation between waypoints.
 - **Control:** PID with anti-windup, integral clamping and output limits, implemented in both Python (analysis) and C++ (real-time ros2_control plugin at 1 kHz, commanding joint torques).
 - **Simulation:** a 2-link motor model (inertia, friction, gravity-like load) for fast experiments, and Gazebo Harmonic with a 6-DOF arm of realistic link masses for integration tests.
 - **Planning:** MoveIt 2 with OMPL, configured by hand (SRDF, kinematics, limits, controller mapping).
@@ -118,7 +118,7 @@ which is why it is far faster than solving from scratch.
 
 ### 3.4 Gazebo: standard position controller
 
-Pick-and-place routine planned with our numerical IK and quintic trajectories,
+Pick-and-place routine planned with the numerical IK and quintic trajectories,
 executed by ros2_control's joint_trajectory_controller in Gazebo with gravity and joint friction.
 
 | joint | max error (deg) | RMS error (deg) |
@@ -132,10 +132,10 @@ executed by ros2_control's joint_trajectory_controller in Gazebo with gravity an
 
 ![Tracking error](../results/gazebo_tracking.png)
 
-### 3.5 Gazebo: our C++ PID torque controller
+### 3.5 Gazebo: C++ PID torque controller
 
-Pick-and-place routine planned with our numerical IK and quintic trajectories,
-executed by our C++ PidEffortController (torque commands, one PID per joint) in Gazebo with gravity and joint friction.
+Pick-and-place routine planned with the numerical IK and quintic trajectories,
+executed by the C++ PidEffortController (torque commands, one PID per joint) in Gazebo with gravity and joint friction.
 
 | joint | max error (deg) | RMS error (deg) | peak torque (N·m) |
 |---|---|---|---|
@@ -151,7 +151,7 @@ executed by our C++ PidEffortController (torque commands, one PID per joint) in 
 ### 3.6 MoveIt 2 obstacle avoidance
 
 A 0.40 x 0.06 x 0.40 m wall stands between the pick and place spots.
-Joint targets come from our numerical IK; MoveIt (OMPL) plans collision-free paths and
+Joint targets come from the numerical IK; MoveIt (OMPL) plans collision-free paths and
 ros2_control executes them in Gazebo.
 
 **Direct straight-line joint path (lift to above place):** 10 of 41 sampled states hit the wall.
@@ -170,7 +170,7 @@ ros2_control executes them in Gazebo.
 
 ### 3.7 Safety fault injection
 
-Live Gazebo arm, our C++ PID torque controller, and the safety supervisor.
+Live Gazebo arm, the C++ PID torque controller, and the safety supervisor.
 Each scenario does something wrong on purpose and checks the response.
 
 **8 of 8 scenarios passed.**
@@ -189,7 +189,7 @@ Each scenario does something wrong on purpose and checks the response.
 ## 4. Discussion
 
 - **Integral action matters under load.** PD control leaves a steady error that grows in proportion to the load, while PID removes it (section 3.2). Sensor noise degrades both, but only gradually.
-- **Position control versus torque control.** The standard controller lets Gazebo move each joint directly, so its errors are small but it chatters slightly. Our torque controller has to hold the arm up against gravity itself, which is closer to real hardware, and it tracks smoothly. Its largest errors are on the light wrist joints, where joint friction is large compared with the gains.
+- **Position control versus torque control.** The standard controller lets Gazebo move each joint directly, so its errors are small but it chatters slightly. The torque controller has to hold the arm up against gravity itself, which is closer to real hardware, and it tracks smoothly. Its largest errors are on the light wrist joints, where joint friction is large compared with the gains.
 - **Warm-started IK** is roughly 5x faster than a cold start and almost always succeeds, which is why real controllers seed IK with the previous solution.
 - **Safety in layers:** most bad commands are stopped before any motion. Collisions are caught by the tracking-error and over-speed monitors within about 1.5 s of the move starting.
 
@@ -198,7 +198,6 @@ Each scenario does something wrong on purpose and checks the response.
 - The controllers have no gravity compensation or dynamics feed-forward. Adding them would reduce the integral term's workload and the shoulder error.
 - The collision response depends on the tracking-error threshold (5 deg). A torque-based contact detector would react faster.
 - Everything is simulated. Real hardware would add backlash, encoder quantisation and communication delays.
-- Next: the Fleet Management System will reuse this motion stack for several robots.
 
 ## 6. Reproducing these results
 

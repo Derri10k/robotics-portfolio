@@ -1,65 +1,46 @@
-# Property-based testing: what it found
+# Property-Based Testing
 
-Most tests check examples: "inverse kinematics of (1.0, 0.5) gives these angles". A
-**property-based test** states a rule that must hold for *every* input, such as "for any
-reachable target, every IK answer puts the tool on the target". The test library
-[Hypothesis](https://hypothesis.readthedocs.io) then generates hundreds of random inputs,
-including nasty edge cases. If one breaks the rule, Hypothesis shrinks it to the smallest
-input that still fails.
+Example-based tests check chosen inputs. Property-based tests state an invariant and check it against generated inputs. This repository uses [Hypothesis](https://hypothesis.readthedocs.io), which also shrinks a failing input to a minimal counterexample.
 
-The suite is in [tests/test_properties.py](../tests/test_properties.py): 18 properties
-covering the arm, the fleet and the verification tools. Here are some of them:
+The suite in [tests/test_properties.py](../tests/test_properties.py) has 18 properties. A selection:
 
-| Area | Property (holds for every random input) |
+| Area | Property |
 |---|---|
-| Arm | Every IK solution puts the tool on the target. Targets out of reach are refused. |
-| Arm | A planned move starts and ends at rest and never overshoots. |
-| Arm | The PID controller never commands more than the torque limit, whatever the errors. |
-| Arm | Any NaN or infinity anywhere in a command is rejected by the safety layer. |
-| Fleet | On any random map, A* finds a valid shortest route, and the C++ planner gives the same answer. |
-| Fleet | On any random map, routes booked through the reservation table never collide or swap head-on. |
-| Fleet | Optimal (Hungarian) allocation never drives further than greedy allocation. |
-| Fleet | Any fleet (1 to 10 robots, 2 or 4 drop-offs, any strategy, up to full capacity) never collides and never runs a battery flat. |
-| Fleet | With breakdowns, no robot is left with a flat battery. |
-| Tools | The scenario and requirements parsers reject bad files with a clear message and never crash. |
+| Arm | Every IK solution places the tool on the target. Unreachable targets are rejected. |
+| Arm | Planned trajectories start and end at rest and do not overshoot. |
+| Arm | PID output never exceeds the torque limit. |
+| Arm | Any NaN or infinite value in a command is rejected by the safety layer. |
+| Fleet | On random maps, A* returns a valid shortest route, and the C++ planner returns the same route. |
+| Fleet | On random maps, routes booked in the reservation table never collide or swap cells. |
+| Fleet | Hungarian allocation never travels further than greedy allocation. |
+| Fleet | Fleets of 1 to 10 robots, with 2 or 4 drop-off stations, any allocation strategy and loads up to capacity, never collide or run a battery flat. |
+| Fleet | With breakdowns, no robot runs its battery flat. |
+| Tooling | The scenario and requirements parsers reject malformed files with an error message and never raise an unhandled exception. |
 
-## Bugs found and fixed
+## Defects found
 
-| # | Bug | How it showed up | Fix |
+| # | Defect | Symptom | Fix |
 |---|---|---|---|
-| 1 | The traffic planner cached distance maps by `id(warehouse)`. Python reuses the id of a deleted object, so a new map could get an old map's distances. | The collision property crashed with a `KeyError` on its first random maps. In a direct test, 97 out of 200 maps got the wrong distances. | The cache is now stored on the warehouse itself. This didn't affect earlier results, because every layout used so far shares the same floor plan. |
-| 2 | A robot driving to a parking spot could be given a job it had no route to. It then stopped dead, off its booked route. Its cell looked free in the reservation table, so another robot drove into it. | Collisions with **no faults injected**, in about 1 in 500 random fleets. | A parking robot only takes a job if it can route to the shelf right away. Otherwise it keeps driving its booked route, and the job waits in the queue. |
-| 3 | When every charger was busy, a low robot was sent to the nearest free parking spot, even across the warehouse. It ran flat on the way. | A stranded robot with 8 robots at 476 orders/hour. | A low robot only drives to park if it can still reach a charger after. Otherwise it waits for a charger, which frees up within seconds. |
-| 4 | A robot holding an order but stuck without a route kept waiting, and its battery slowly drained to empty. | A robot waited 30 minutes for a route and stranded. | Once its battery runs low, it hands the order back to the queue and goes to charge. |
-| 5 | Trips to park or charge could take unlimited detours around traffic, even on a nearly empty battery. | Strandings after long detours, including one at low load right after a repair. | These trips may now only detour as far as the battery can afford. |
-| 6 | The scenario parser crashed with Python errors (`TypeError`, `ValueError`) on wrongly typed fields, such as `seeds: abc` or `requirements: 5`. | The parser fuzz test failed on its first run. | Every field is type-checked, with a message that says what to fix. |
-| 7 | The requirements parser crashed when `verified_by` was not a list. | Found by the fuzz test. | Type-checked, with a clear message. |
+| 1 | Distance maps were cached by `id(warehouse)`. Python reuses the ids of freed objects, so a new map could receive an old map's distances. | `KeyError` in the collision property. In a direct test, 97 of 200 maps received wrong distances. | The cache is stored on the warehouse object. Earlier results were unaffected, because all previous layouts shared the same floor plan. |
+| 2 | A robot driving to a parking cell could be assigned a job it could not route to. It stopped outside its reserved route, where the reservation table showed the cell as free. | Collisions without injected faults in about 1 in 500 random fleets. | A parking robot accepts a job only if a route to the shelf exists. Otherwise the job stays queued. |
+| 3 | With all chargers occupied, a low robot was sent to the nearest free parking cell regardless of distance. | A stranded robot with 8 robots at 476 orders per hour. | A low robot parks only if a charger remains reachable afterwards. Otherwise it waits for a charger. |
+| 4 | A robot holding an order without a route waited indefinitely while its battery drained. | A robot stranded after waiting 30 minutes. | Below the battery threshold, the robot returns the order to the queue and goes to charge. |
+| 5 | Trips to park or charge could detour without limit. | Strandings after long detours, including at low load after a repair. | Detours on these trips are limited by the remaining battery. |
+| 6 | The scenario parser raised `TypeError` and `ValueError` on mistyped fields such as `seeds: abc`. | Parser fuzz test failure on first run. | All fields are type-checked, with descriptive errors. |
+| 7 | The requirements parser failed when `verified_by` was not a list. | Parser fuzz test failure. | Type-checked, with a descriptive error. |
 
-**Before and after.** The same 3,000 random fleets were run before and after the fixes. They
-had 1 to 10 robots, loads up to full capacity, and half of them had a breakdown every
-15 minutes per robot.
-
-- **Before:** 12 of the 3,000 fleets broke a safety rule. Some had collisions with no faults injected, and some had robots running flat.
-- **After:** 2 broke a rule. Both had frequent breakdowns at 84 to 94% of capacity.
+The same 3,000 random fleets were run before and after the fixes. They had 1 to 10 robots and loads up to capacity, and half of them had a breakdown every 15 minutes per robot on average. Before the fixes, 12 fleets violated a safety property, including collisions without injected faults. After the fixes, 2 did, both with frequent breakdowns at 84% to 94% of capacity.
 
 ## Known limitation
 
-Routes to a shelf or drop-off can still take long detours when traffic blocks every short
-route. If they couldn't, a robot first in line for a drop-off could wait forever while others
-took its turn. The battery check plans jobs on shortest distances, and the 15% reserve absorbs
-normal detours. With very frequent breakdowns (each robot failing every 10 minutes) close to
-full capacity, a robot can still run flat in rare cases. The breakdown property is therefore
-checked for MTBF of 20 minutes or more and loads up to 75% of capacity. A full fix would budget
-detours on job routes too, which is future work.
+Routes on job legs (to a shelf or a drop-off) may still take long detours when traffic blocks the shorter routes. Limiting these detours caused starvation at the drop-off stations in testing. The battery check plans jobs on shortest distances, and the 15% reserve covers normal detours. Near full capacity, with a breakdown every 10 minutes per robot, a robot can run flat in rare cases. The breakdown property is therefore checked for an MTBF of 20 minutes or more and loads up to 75% of capacity. Budgeting detours on job legs would remove this limitation.
 
-## Running it
+## Running the properties
 
 ```bash
-python -m pytest tests/test_properties.py                                # 50 examples per property
-HYPOTHESIS_PROFILE=ci python -m pytest tests/test_properties.py          # 300, as in CI
-HYPOTHESIS_PROFILE=thorough python -m pytest tests/test_properties.py    # 2,000 fresh random examples
+python -m pytest tests/test_properties.py                                # dev profile: 50 examples
+HYPOTHESIS_PROFILE=ci python -m pytest tests/test_properties.py          # ci profile: 300 examples
+HYPOTHESIS_PROFILE=thorough python -m pytest tests/test_properties.py    # 2,000 random examples
 ```
 
-The `dev` and `ci` profiles try the same examples on every run, so the build can never go red
-by chance. The `thorough` profile is random every time and is meant for bug hunting. Before
-this report was written, every property passed 2,000 random examples.
+The `dev` and `ci` profiles are derandomised, so CI results are reproducible. The `thorough` profile draws new examples on each run and is intended for exploratory testing. All properties passed 2,000 examples in the `thorough` profile at the time of writing.

@@ -38,7 +38,7 @@ class SafetyLimits:
 
 
 def default_limits() -> SafetyLimits:
-    """Limits for our 6-DOF arm, tighter than the hardware limits on purpose ("soft limits")."""
+    """Limits for the 6-DOF arm, tighter than the hardware limits on purpose ("soft limits")."""
     return SafetyLimits(
         lower=np.array([-np.pi, -np.pi, -2.6, -2 * np.pi, -2 * np.pi, -2 * np.pi]),
         upper=np.array([np.pi, 0.0, 2.6, 2 * np.pi, 2 * np.pi, 2 * np.pi]),

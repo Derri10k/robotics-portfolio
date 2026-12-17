@@ -2,7 +2,7 @@
   ros2 launch ros/arm.launch.py
 
 robot_state_publisher  reads the URDF + /joint_states and works out where every part is
-arm_sim_node.py        our simulation + PID controller
+arm_sim_node.py        simulation and PID controller
 rviz2                  the 3D viewer (set rviz:=false to skip it)
 """
 
@@ -17,7 +17,7 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE.parent / "src"  # so the node can import our motion_control package
+SRC = HERE.parent / "src"  # so the node can import the motion_control package
 
 
 def generate_launch_description():

@@ -95,7 +95,7 @@ def main():
         f"- With 2 drop-off stations the warehouse tops out at about {table[('2 drop-offs', two)]['per_hour']:.0f} "
         f"deliveries/hour, reached with {two} robots; more robots add almost nothing. The stations are the bottleneck: robots queue to hand over their items.",
         f"- With 4 stations the same floor reaches about {table[('4 drop-offs', four)]['per_hour']:.0f} "
-        f"deliveries/hour with {four} robots, {gain:.0f}% more. Fixing the bottleneck beats buying robots.",
+        f"deliveries/hour with {four} robots, {gain:.0f}% more.",
     ]
     if jam:
         lines.append(

@@ -1,16 +1,16 @@
-"""Plan a pick-and-place motion with OUR code and run it on the Gazebo arm.
+"""Plan a pick-and-place motion with the Python motion stack and run it on the Gazebo arm.
 
-    1. Numerical IK (step 9) turns each tool pose into joint angles.
-    2. Quintic trajectories (step 3) join them smoothly.
+    1. Numerical IK turns each tool pose into joint angles.
+    2. Quintic trajectories join them smoothly.
     3. The whole path is sent to the running controller:
          trajectory: ros2_control's standard joint_trajectory_controller (FollowJointTrajectory action)
-         pid:        our C++ PidEffortController (a JointTrajectory message on a topic)
-    4. While it runs we record the controller's tracking error and torques, then
+         pid:        the C++ PidEffortController (a JointTrajectory message on a topic)
+    4. While it runs, the script records the controller's tracking error and torques, then
        save a plot and a markdown table in results/.
 
 Run it while gazebo.launch.py is running:
     python3 ros/six_dof/send_trajectory.py                    (standard trajectory controller)
-    python3 ros/six_dof/send_trajectory.py --controller pid   (our C++ PID torque controller)
+    python3 ros/six_dof/send_trajectory.py --controller pid   (the C++ PID torque controller)
 """
 
 import argparse
@@ -140,7 +140,7 @@ class TrajectorySender(Node):
         return result_future.result().result.error_code
 
     def run_topic(self, points) -> int:
-        """Our C++ controller takes the trajectory on a topic; we watch until it's done."""
+        """The C++ controller takes the trajectory on a topic; the script waits until it finishes."""
         self.get_logger().info(f"Waiting for {self.controller}...")
         deadline = time.monotonic() + 60
         while self.publisher.get_subscription_count() == 0:
@@ -189,12 +189,12 @@ def report(times, errors, efforts, controller):
     executor = (
         "ros2_control's standard joint_trajectory_controller (position commands)"
         if controller == "arm_controller"
-        else "our C++ PidEffortController (torque commands, one PID per joint)"
+        else "the C++ PidEffortController (torque commands, one PID per joint)"
     )
     lines = [
         f"# Gazebo Tracking Results: {controller}",
         "",
-        "Pick-and-place routine planned with our numerical IK and quintic trajectories,",
+        "Pick-and-place routine planned with the numerical IK and quintic trajectories,",
         f"executed by {executor} in Gazebo with gravity and joint friction.",
         "",
         "| joint | max error (deg) | RMS error (deg) | peak torque (N·m) |",

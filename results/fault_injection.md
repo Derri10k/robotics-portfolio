@@ -1,6 +1,6 @@
 # Fault Injection Results
 
-Live Gazebo arm, our C++ PID torque controller, and the safety supervisor.
+Live Gazebo arm, the C++ PID torque controller, and the safety supervisor.
 Each scenario does something wrong on purpose and checks the response.
 
 **8 of 8 scenarios passed.**

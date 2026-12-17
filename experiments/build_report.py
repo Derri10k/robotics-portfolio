@@ -76,7 +76,7 @@ def headline() -> list[str]:
         f"- **Numerical IK (6-DOF):** {ik_rate} success, {ik_time} median solve time (warm start).",
         f"- **PID tuning:** best gains {gains}, rise time {rise}, overshoot {overshoot}.",
         f"- **Gazebo tracking, standard position controller:** worst joint error {position_err} deg.",
-        f"- **Gazebo tracking, our C++ torque controller:** worst joint error {torque_err} deg, "
+        f"- **Gazebo tracking, C++ torque controller:** worst joint error {torque_err} deg, "
         f"peak torque {torque_peak} N·m.",
         f"- **MoveIt 2 around a wall:** {moveit_ok} moves planned and executed; "
         f"the naive path had {naive} states in collision.",
@@ -111,10 +111,9 @@ def main():
         "",
         "## Summary",
         "",
-        "A robot-arm motion-control stack built from first principles and then integrated with the standard "
-        "ROS 2 tools: kinematics, trajectory planning, PID control, a custom C++ ros2_control controller, "
+        "A motion-control stack for a robot arm, integrated with ROS 2: kinematics, trajectory planning, PID control, a custom C++ ros2_control controller, "
         "MoveIt 2 planning, Gazebo physics, and a safety layer verified by fault injection. "
-        "Every result below is reproducible from this repository, and most of it is re-run automatically in CI.",
+        "All results are reproducible from this repository, and most are re-run in CI.",
         "",
         "**Key results**",
         "",
@@ -124,16 +123,16 @@ def main():
         "",
         ARCHITECTURE,
         "",
-        "The core maths lives in a plain Python package with no ROS dependency, so it can be unit-tested in "
-        "milliseconds. ROS 2 nodes wrap it. The URDF is generated from the same DH table the maths uses, and "
-        "a test proves that the two agree.",
+        "The core library is a Python package with no ROS dependency, which keeps its unit tests fast. "
+        "ROS 2 nodes wrap it. The URDF is generated from the same DH table the maths uses, and "
+        "a test checks that the two agree.",
         "",
         "## 2. Methods",
         "",
         "- **Kinematics:** forward kinematics from Denavit-Hartenberg parameters. Inverse kinematics is closed-form "
         "for the 2-link arm and damped least squares (Levenberg-Marquardt) for the 6-DOF arm, with random restarts.",
         "- **Trajectories:** quintic polynomials, so velocity and acceleration are zero at both ends, with no jerk spikes. "
-        "Our C++ controller uses cubic Hermite interpolation between waypoints.",
+        "The C++ controller uses cubic Hermite interpolation between waypoints.",
         "- **Control:** PID with anti-windup, integral clamping and output limits, implemented in both Python "
         "(analysis) and C++ (real-time ros2_control plugin at 1 kHz, commanding joint torques).",
         "- **Simulation:** a 2-link motor model (inertia, friction, gravity-like load) for fast experiments, and "
@@ -156,7 +155,7 @@ def main():
         "### 3.4 Gazebo: standard position controller",
         "",
         body("gazebo_tracking.md"),
-        "### 3.5 Gazebo: our C++ PID torque controller",
+        "### 3.5 Gazebo: C++ PID torque controller",
         "",
         body("gazebo_tracking_pid_controller.md"),
         "### 3.6 MoveIt 2 obstacle avoidance",
@@ -170,7 +169,7 @@ def main():
         "- **Integral action matters under load.** PD control leaves a steady error that grows in proportion to the "
         "load, while PID removes it (section 3.2). Sensor noise degrades both, but only gradually.",
         "- **Position control versus torque control.** The standard controller lets Gazebo move each joint directly, "
-        "so its errors are small but it chatters slightly. Our torque controller has to hold the arm up against "
+        "so its errors are small but it chatters slightly. The torque controller has to hold the arm up against "
         "gravity itself, which is closer to real hardware, and it tracks smoothly. Its largest errors are on the "
         "light wrist joints, where joint friction is large compared with the gains.",
         "- **Warm-started IK** is roughly 5x faster than a cold start and almost always succeeds, which is why "
@@ -185,7 +184,6 @@ def main():
         "- The collision response depends on the tracking-error threshold (5 deg). A torque-based contact detector "
         "would react faster.",
         "- Everything is simulated. Real hardware would add backlash, encoder quantisation and communication delays.",
-        "- Next: the Fleet Management System will reuse this motion stack for several robots.",
         "",
         "## 6. Reproducing these results",
         "",

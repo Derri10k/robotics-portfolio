@@ -1,143 +1,136 @@
 # Verification Platform: Technical Report
 
-The third project of this portfolio. It verifies the first two, the robot arm of the [Motion-Control Laboratory](LAB_REPORT.md) and the warehouse robots of the [Fleet Management System](FLEET_REPORT.md), automatically, on every push.
-
-**[Live verification dashboard](https://derri10k.github.io/robotics-portfolio/)**: the latest results for every requirement, scenario and campaign, rebuilt by CI.
+This report describes how the Motion-Control Laboratory ([LAB_REPORT.md](LAB_REPORT.md)) and the Fleet Management System ([FLEET_REPORT.md](FLEET_REPORT.md)) are verified, and summarises the results. Current results for the latest commit are on the [verification dashboard](https://derri10k.github.io/robotics-portfolio/).
 
 ## Summary
 
-- **27 system requirements**, 22 of them *must*, are each linked to the evidence that proves them. CI fails if any *must* requirement is not verified. All 27 are verified.
-- **19 scenarios** run the arm and the fleet under set conditions and faults. 5 are negative tests that must fail, which proves the checks can catch real problems.
-- **11 injectable faults**, such as sensor noise, control latency, motor cut-outs, robot breakdowns and demand surges. Severity sweeps found where each one breaks the system. For example, the arm is stable up to 16 ms of control latency and goes unstable at 18 ms.
-- **18 property-based tests** tried thousands of random inputs and found **7 real bugs**, all fixed. In 3,000 random fleets, safety failures fell from 12 to 2.
-- **4 Monte Carlo campaigns** run 700 randomised runs per push. Each is judged with confidence bounds, so a pass means *we are 95% sure*, not *it passed once*.
-- **85 performance metrics** are compared with an accepted baseline. A change that makes any of them worse turns CI red, even if every requirement still passes.
-- **ROS 2 launch tests** start the real nodes, then drive and check them over ROS topics.
-- **254 unit and property tests** cover the Python packages, plus C++ unit tests for the controller and the planner core.
+| Measure | Value |
+|---|---|
+| System requirements | 27 (21 must, 6 should), all verified |
+| Scenarios | 19, including 5 negative tests |
+| Injectable faults | 11 |
+| Property-based tests | 18 properties, 7 bugs found and fixed |
+| Monte Carlo campaigns | 4 campaigns, 700 runs per push |
+| Regression baselines | 85 tracked metrics |
+| Unit and property tests | 254 (Python), plus gtest and ctest suites for the C++ code |
+| ROS 2 launch tests | 10 behavioural checks and 2 shutdown checks |
 
-## 1. How it fits together
+## 1. Architecture
 
 ```mermaid
 flowchart LR
-    R[System requirements<br/>YAML] --> T[Traceability matrix]
-    S[Scenarios<br/>YAML] --> RUN[Scenario runner]
+    R[Requirements] --> T[Traceability]
+    S[Scenarios] --> RUN[Scenario runner]
+    C[Campaigns] --> MC[Monte Carlo engine]
     F[Fault library] --> RUN
-    C[Campaigns<br/>YAML] --> MC[Monte Carlo engine]
     F --> MC
-    RUN --> A[Adapters: arm and fleet]
+    RUN --> A[System adapters]
     MC --> A
+    P[pytest JUnit results] --> T
     RUN --> T
     MC --> T
-    P[pytest: unit + property tests] --> T
     RUN --> B[Regression check]
     MC --> B
-    BL[Accepted baseline] --> B
+    BL[Baseline] --> B
     T --> D[Dashboard]
     B --> D
-    RUN --> D
-    MC --> D
-    D --> GH[GitHub Pages]
 ```
 
-Everything is plain data that can be reviewed in a pull request: requirements, scenarios, campaigns, the baseline and its policy are all YAML or JSON files. The tools are a small Python package, `verify`, with one command per job:
+Requirements, scenarios, campaigns, the baseline and its tolerance policy are stored as YAML or JSON, so every change to them can be reviewed as a diff. The `verify` package provides one command per stage:
 
-| Command | What it does | Fails CI when |
+| Command | Function | CI gate |
 |---|---|---|
-| `python -m verify run scenarios/` | runs every scenario over its seeds | a scenario behaves differently than expected |
-| `python -m verify campaign campaigns/` | runs the Monte Carlo campaigns | a target's confidence bound misses it |
-| `python -m verify trace` | builds the [traceability matrix](TRACEABILITY.md) | a *must* requirement is not verified |
-| `python -m verify baseline check` | compares 85 metrics with the baseline | any metric got worse beyond its tolerance |
-| `python -m verify dashboard` | writes the HTML dashboard | never: it shows the failures instead |
-| `python -m verify sweep ...` | turns one fault up until something breaks | (an experiment, not a gate) |
+| `verify run` | Runs scenarios over their seeds | Fails if any scenario's outcome differs from its expectation |
+| `verify campaign` | Runs Monte Carlo campaigns | Fails if a target's confidence bound does not meet it |
+| `verify trace` | Builds the [traceability matrix](TRACEABILITY.md) | Fails if a *must* requirement is not verified |
+| `verify baseline check` | Compares metrics with the baseline | Fails if a metric degrades beyond its tolerance |
+| `verify dashboard` | Writes the HTML dashboard | None. The dashboard is published even when other gates fail. |
+| `verify sweep` | Increases one fault's severity until a requirement fails | None (analysis tool) |
 
-## 2. Layers of testing
+## 2. Test levels
 
-Each layer catches a different kind of problem, and none of them is enough on its own.
-
-| Layer | Question it answers | Size | Where |
-|---|---|---|---|
-| Unit tests | Does each function do what it says? | 236 tests | `tests/` |
-| Property-based tests | Does a rule hold for *every* input, not just the examples I thought of? | 18 properties, 300 random inputs each in CI | [tests/test_properties.py](../tests/test_properties.py) |
-| Scenarios | Does the whole system meet its requirements in a given situation, including faults? | 19 scenarios, 1 to 5 seeds each | [scenarios/](../scenarios) |
-| Monte Carlo campaigns | Does it meet them *reliably*, across a realistic spread of conditions? | 4 campaigns, 700 runs | [campaigns/](../campaigns) |
-| Regression baselines | Did anything get quietly worse? | 85 metrics | [baselines/](../baselines) |
-| ROS 2 launch tests | Does the real system work end to end over ROS? | 10 tests and 2 shutdown checks | [ros/test/](../ros/test) |
-| Simulation in Gazebo | Do the controllers work with real physics and MoveIt? | 3 CI jobs | [gazebo-sim.yml](../.github/workflows/gazebo-sim.yml) |
+| Level | Purpose | Location |
+|---|---|---|
+| Unit tests | Function-level correctness | `tests/` |
+| Property-based tests | Invariants over generated inputs; 300 examples per property in CI | `tests/test_properties.py` |
+| Scenarios | System behaviour under defined conditions and faults | `scenarios/` |
+| Monte Carlo campaigns | Reliability across randomised conditions, with statistical confidence | `campaigns/` |
+| Regression baselines | Detection of performance degradation within requirement limits | `baselines/` |
+| Launch tests | End-to-end behaviour of the ROS 2 nodes through topics and TF | `ros/test/` |
+| Gazebo integration | Controllers, MoveIt and the safety supervisor with physics simulation | `.github/workflows/gazebo-sim.yml` |
 
 ## 3. Results
 
-### Requirements
+### 3.1 Requirements
 
-All 27 requirements are **VERIFIED** ([matrix](TRACEABILITY.md)). They cover the arm's kinematics, trajectory, tracking, torque limits, robustness, timing, safety and reliability, and the fleet's navigation, collision safety, batteries, throughput, allocation, recovery and the C++ core. Two requirements cover the verification tools themselves: bad test files are rejected clearly (VER-INP-01), and performance never gets quietly worse (VER-REG-01).
+All 27 requirements are verified. The arm requirements cover kinematics, trajectories, tracking accuracy, torque limits, robustness, latency, safety and reliability. The fleet requirements cover navigation, collision avoidance, energy, throughput, allocation, recovery and the equivalence of the C++ core. Two further requirements apply to the tooling itself: malformed input files must be rejected with a clear error (VER-INP-01), and performance must not regress silently (VER-REG-01).
 
-### Fault tolerance
+### 3.2 Fault tolerance
 
-Severity sweeps turned each fault up step by step until a requirement broke ([full results](../results/fault_tolerance.md)):
+Each fault was swept in steps until a requirement failed ([full results](../results/fault_tolerance.md)).
 
-| Fault | Tolerated up to | Breaks at |
+| Fault | Tolerated | Fails at |
 |---|---|---|
 | Control latency | 16 ms | 18 ms (unstable) |
 | Encoder noise | 0.0075 rad | 0.01 rad |
 | Sensor freeze | 20 ms | 30 ms |
 | Motor cut-out | 0.1 s | 0.15 s |
-| Payload | 3 x normal | 4 x normal |
-| Motor strength | 30% of normal | 20% of normal |
-| Robot breakdowns | one every 15 min per robot (MTBF 900 s) | MTBF 600 s |
-| Demand surge for 10 min | 2 x demand | 2.5 x demand |
+| Payload | 3x nominal | 4x nominal |
+| Motor strength | 30% of nominal | 20% of nominal |
+| Robot breakdowns | MTBF 900 s per robot | MTBF 600 s |
+| Demand surge (10 min) | 2x demand | 2.5x demand |
 
-### Bugs found by property-based testing
+### 3.3 Property-based testing
 
-Seven bugs were found and fixed ([write-up](PROPERTY_TESTING.md)). The most serious: a cache that mixed up warehouse maps, and a robot that stopped off its booked route and was driven into. Two parsers also crashed on wrongly typed input. In 3,000 random fleets, safety failures fell from 12 to 2. The remaining 2 are a documented rare case under very frequent breakdowns.
+Property-based testing found seven defects, described in [PROPERTY_TESTING.md](PROPERTY_TESTING.md). The two most serious were a distance cache keyed on object identity, which could return results for the wrong map, and a robot that could stop outside its reserved route and be hit by another robot. Across the same 3,000 random fleets, safety violations fell from 12 before the fixes to 2 after. The two remaining cases are a documented limitation under very frequent breakdowns.
 
-### Monte Carlo campaigns
+### 3.4 Monte Carlo campaigns
 
-[Full results](../results/montecarlo.md).
-
-| Campaign | Runs | Succeeded | Verdict |
+| Campaign | Runs | Successes | Verdict |
 |---|---|---|---|
-| Arm: random moves, payloads and sensor noise | 200 | 200 | PASS |
-| Fleet: random hours of a working day | 200 | 197 | PASS |
-| Fleet: rush hour with 4 drop-off stations | 200 | 200 | PASS |
-| Fleet: rush hour with 2 drop-off stations (negative) | 100 | 1 | FAIL, as expected |
+| Arm: random moves, payloads and sensor noise | 200 | 200 | Pass |
+| Fleet: random hours of a working day | 200 | 197 | Pass |
+| Fleet: rush hour, 4 drop-off stations | 200 | 200 | Pass |
+| Fleet: rush hour, 2 drop-off stations (negative) | 100 | 1 | Fail, as expected |
 
-The negative campaign shows that the statistics can tell a good warehouse layout from a weak one.
+Targets are judged by the lower end of a one-sided 95% confidence bound (Clopper-Pearson for success rates, Student t for means, bootstrap for 95th percentiles). Claiming a 95% success rate with 95% confidence requires at least 59 runs without a failure. The negative campaign confirms that the method separates an adequate layout from an inadequate one ([details](../results/montecarlo.md)).
 
-### ROS 2 launch tests
+### 3.5 Launch tests
 
-These start the real launch files in a clean ROS 2 Jazzy container. They talk to the nodes only through ROS topics and TF, exactly as another robot program would:
+The launch tests start the production launch files in a `ros:jazzy-ros-base` container and interact with the nodes only through ROS interfaces.
 
-- **Arm:** joint states stream at about 50 Hz. A target sent on `/target_point` is reached to within 2 mm, checked through TF, and tracking error stays under 5 cm during the move. An unreachable target is refused, and the arm holds still and keeps working afterwards.
-- **Fleet:** the map reaches late subscribers. The fleet delivers orders. A breakdown sent over ROS is handled, and the other robots keep delivering. A burst of 30 orders is queued and then worked off. A bad robot id doesn't crash the node. Across every status message received, there are no collisions, no flat batteries, and time never goes backwards.
-- **Both:** every process shuts down cleanly.
+| Suite | Checks |
+|---|---|
+| Arm | `/joint_states` is published at about 50 Hz. A target on `/target_point` is reached within 2 mm, measured through TF. Tracking error stays below 5 cm. An unreachable target is rejected without motion, and the node continues to accept targets. |
+| Fleet | The latched map is received by a late subscriber. Orders are delivered. A breakdown injected over ROS is handled and delivery continues. A burst of 30 orders is processed. An invalid robot id is ignored. No status message reports a collision, a flat battery or time moving backwards. |
+| Both | All processes exit with code 0 on shutdown. |
 
 ## 4. Continuous integration
 
-Every push to `main` runs 10 jobs across two workflows:
+| Workflow | Job | Content |
+|---|---|---|
+| CI | Lint | ruff |
+| CI | Tests | Unit and property tests with coverage, C++ planner core build and tests |
+| CI | Scenario verification | Scenarios, campaigns, traceability, regression check, dashboard |
+| CI | Dashboard | Deployment to GitHub Pages |
+| CI | ROS 2 arm launch test | Arm launch test |
+| CI | ROS 2 fleet launch test | Fleet launch test |
+| CI | C++ controller | colcon build and tests of the ros2_control plugin |
+| Gazebo simulation | Gazebo, MoveIt, safety | Physics-based tracking, obstacle-aware planning and fault injection |
 
-| Job | What it checks |
-|---|---|
-| Lint | ruff style and lint rules |
-| Tests | unit and property tests with coverage, plus the C++ planner core and its tests |
-| Scenario verification | scenarios, campaigns, traceability, the regression check, and the dashboard |
-| Dashboard | publishes the dashboard to GitHub Pages, even when something failed |
-| ROS 2 arm launch test | the arm launch tests in `ros:jazzy-ros-base` |
-| ROS 2 fleet launch test | the fleet launch tests in `ros:jazzy-ros-base` |
-| C++ controller | builds the ros2_control PID controller plugin and runs its tests |
-| Gazebo, MoveIt, safety | physics simulation, motion planning around an obstacle, and safe-stop under faults |
-
-Every report is saved with each CI run and shown on the run's summary page.
+Reports are attached to each run as artifacts and written to the job summary.
 
 ## 5. Design decisions
 
-- **Seeded and repeatable.** Every random choice comes from a seed, so a failure on CI can be replayed exactly on a laptop. The baseline numbers match exactly between my machine and GitHub's.
-- **Negative tests.** A checker that never fails proves nothing. Each kind of check has at least one case that must fail.
-- **Statistics, not anecdotes.** Reliability targets are judged by the cautious end of a one-sided confidence bound, so 59 runs is the minimum to claim 95% success with 95% confidence.
-- **Plain files for everything reviewable.** Changing a requirement, a tolerance or the baseline shows up as a readable diff.
-- **The dashboard is always published.** A red build still publishes, because the page is most useful exactly when something is broken.
+- **Determinism.** All randomness is seeded. Results are identical between a local machine and CI, so a failure can be reproduced exactly.
+- **Negative tests.** Each type of check includes at least one case that is expected to fail, which shows that the check can detect a violation.
+- **Statistical acceptance.** Reliability targets are accepted on confidence bounds rather than on observed rates.
+- **Reviewable data.** Requirements, tolerances and baselines are text files, so changes to them go through code review.
+- **Always publish.** The dashboard is deployed on failing builds as well, because those are the builds where it is most needed.
 
-## 6. Limitations and next steps
+## 6. Limitations
 
-- The arm and fleet are simulations. The same scenarios could drive a real robot through ROS, which the launch tests already use, but this has not been tried on hardware.
-- The launch tests run in CI's ROS jobs and are not yet counted as evidence in the traceability matrix, which is built in a separate job without ROS.
-- Under very frequent breakdowns (MTBF under 20 minutes at high load), the fleet can still have rare collisions. This is documented and excluded from the safety property.
-- The tolerances in the regression policy were set by judgement. With more history, they could be set from the measured run-to-run spread.
+- Both systems are simulations. The launch tests exercise the ROS interfaces that hardware would use, but nothing has been run on a physical robot.
+- The launch tests run in separate CI jobs and are not yet included as evidence in the traceability matrix.
+- At high load with very frequent breakdowns (MTBF below 20 minutes), rare collisions can still occur. The breakdown property is scoped to exclude this case.
+- Regression tolerances were set by engineering judgement. With a longer history, they could be derived from measured run-to-run variation.

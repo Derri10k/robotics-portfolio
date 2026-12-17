@@ -23,7 +23,7 @@ def test_rotation_part_is_a_valid_rotation(arm):
 
 
 def test_simple_planar_arm_matches_2d_formula():
-    """A 2-joint DH arm with no twist is the same as our 2D arm from step 1."""
+    """A 2-joint DH arm with no twist is the same as the planar 2-link arm."""
     arm = SerialArm([DHJoint(d=0, a=1.0, alpha=0), DHJoint(d=0, a=0.7, alpha=0)])
     q1, q2 = 0.4, 0.9
     expected = [np.cos(q1) + 0.7 * np.cos(q1 + q2), np.sin(q1) + 0.7 * np.sin(q1 + q2), 0.0]

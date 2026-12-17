@@ -13,7 +13,7 @@
 ## Findings
 
 - Without recovery, breakdowns cause about 13 collisions an hour: the other robots still trust the broken robot's old bookings and drive into it.
-- With the watchdog and recovery, that drops to 0.5 an hour. Every remaining collision happens within a second of a breakdown, before any watchdog could notice. Real robots cover exactly this gap with a second, independent safety layer: onboard obstacle sensors and a safety stop.
+- With the watchdog and recovery, that drops to 0.5 an hour. Every remaining collision happens within a second of a breakdown, before any watchdog could notice. On real robots this gap is covered by an independent safety layer: onboard obstacle sensing and a protective stop.
 - A faster watchdog mainly improves service: with a 1 s timeout orders take 77 s on average and the 95th-percentile wait is 107 s, against 87 s and 168 s with a 10 s timeout.
 - Breakdowns still cost time compared with no faults (60 s per order), mostly because an item already on a broken robot has to wait for the repair.
 - No robot ran out of battery in any setup.

@@ -1,9 +1,9 @@
 """Pick-and-place over a wall, planned by MoveIt 2 and executed in Gazebo.
 
 1. Puts a wall between the pick and place spots (in MoveIt's world AND in Gazebo).
-2. Shows that our simple straight-line joint path from step 10 would hit the wall,
+2. Shows that the straight-line joint path would hit the wall,
    by asking MoveIt to collision-check states along it.
-3. For each step of the task: our numerical IK (step 9) picks the joint angles,
+3. For each step of the task: the numerical IK picks the joint angles,
    MoveIt's OMPL planner finds a collision-free path there, and ros2_control
    executes it on the Gazebo arm.
 4. Writes results/moveit_demo.md with planning times and path statistics.
@@ -231,7 +231,7 @@ def main():
             raise RuntimeError("Could not add the wall to MoveIt's planning scene")
         spawn_wall_in_gazebo()
 
-        # Joint targets from OUR IK, each warm-started from the previous one.
+        # Joint targets from the numerical IK, each warm-started from the previous one.
         targets, q = [], HOME
         for name, pose in TASK:
             if pose is None:
@@ -291,7 +291,7 @@ def main():
             "",
             f"A {WALL_SIZE[0]:.2f} x {WALL_SIZE[1]:.2f} x {WALL_SIZE[2]:.2f} m wall stands between the pick and place spots "
             f"(planned around with a {SAFETY_MARGIN * 100:.0f} cm safety margin).",
-            "Joint targets come from our numerical IK; MoveIt (OMPL) plans collision-free paths and",
+            "Joint targets come from the numerical IK; MoveIt (OMPL) plans collision-free paths and",
             "ros2_control executes them in Gazebo.",
             "",
             f"**Direct straight-line joint path (lift to above place):** {collisions} of {len(samples)} sampled states hit the wall.",

@@ -60,7 +60,7 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("gui", default_value="true"),
-            # Gazebo + ros2_control with the standard trajectory controller (from step 10)
+            # Gazebo + ros2_control with the standard trajectory controller
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(str(SIX_DOF / "gazebo.launch.py")),
                 launch_arguments={"gui": gui, "controller": "trajectory"}.items(),

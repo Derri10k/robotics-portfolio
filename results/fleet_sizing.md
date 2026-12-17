@@ -22,6 +22,6 @@ Demand of 600 orders/hour (more than any fleet here can deliver), 60 simulated m
 ## Findings
 
 - With 2 drop-off stations the warehouse tops out at about 360 deliveries/hour, reached with 6 robots; more robots add almost nothing. The stations are the bottleneck: robots queue to hand over their items.
-- With 4 stations the same floor reaches about 572 deliveries/hour with 8 robots, 59% more. Fixing the bottleneck beats buying robots.
+- With 4 stations the same floor reaches about 572 deliveries/hour with 8 robots, 59% more.
 - Past the peak it gets worse, not just flat: with 10 robots and 2 stations the fleet jams. Robots waiting for a station block the aisles, others wait behind them, and throughput collapses (some even run flat while stuck). This is congestion collapse, and a known limit of simple prioritised planning. Real systems cap the number of robots per zone for this reason.
 - Capacity planning: pick the smallest fleet that reaches the demand you need on the chosen layout, and stay below the point where adding robots stops helping.

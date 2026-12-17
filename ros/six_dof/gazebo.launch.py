@@ -1,7 +1,7 @@
 """Start the 6-DOF arm in Gazebo with ros2_control:
 
     ros2 launch ros/six_dof/gazebo.launch.py                    standard trajectory controller
-    ros2 launch ros/six_dof/gazebo.launch.py controller:=pid    OUR C++ PID torque controller
+    ros2 launch ros/six_dof/gazebo.launch.py controller:=pid    the C++ PID torque controller
     add gui:=false to run without the Gazebo window (uses less memory)
 
 What starts:

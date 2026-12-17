@@ -18,6 +18,6 @@
 
 ## Findings
 
-- Without traffic control, 8 robots would collide about 350 times an hour. In a real warehouse that is not an option.
+- Without traffic control, 8 robots would collide about 350 times an hour.
 - With space-time reservations there were 0 collisions in every run, at a cost of 4% throughput with 8 robots (robots sometimes wait for each other).
 - More robots help less and less: going from 6 to 8 robots adds only 2 deliveries/hour. The two drop-off stations become the bottleneck, so the next improvement is a layout change, not more robots.

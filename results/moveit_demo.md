@@ -1,7 +1,7 @@
 # MoveIt 2 Obstacle Demo
 
 A 0.40 x 0.06 x 0.40 m wall stands between the pick and place spots.
-Joint targets come from our numerical IK; MoveIt (OMPL) plans collision-free paths and
+Joint targets come from the numerical IK; MoveIt (OMPL) plans collision-free paths and
 ros2_control executes them in Gazebo.
 
 **Direct straight-line joint path (lift to above place):** 10 of 41 sampled states hit the wall.

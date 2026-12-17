@@ -1,7 +1,7 @@
 """Generate the 6-DOF arm's URDF straight from its DH parameters.
 
 Writing a URDF by hand is error-prone. Generating it from the same DH table
-the Python maths uses guarantees that Gazebo, RViz and our IK all agree on
+the Python maths uses guarantees that Gazebo, RViz and the IK all agree on
 the robot's shape (a test checks this).
 
     python ros/six_dof/generate_urdf.py      -> writes ros/six_dof/six_dof_arm.urdf
@@ -9,7 +9,7 @@ the robot's shape (a test checks this).
 
 Two versions are generated:
   six_dof_arm.urdf         joints take POSITION commands (used by the standard trajectory controller)
-  six_dof_arm_effort.urdf  joints take EFFORT (torque) commands (used by our C++ PID controller)
+  six_dof_arm_effort.urdf  joints take EFFORT (torque) commands (used by the C++ PID controller)
 
 The file contains three things:
   1. links and joints (shape, mass and how the joints move)

@@ -19,7 +19,7 @@ from launch_ros.actions import Node
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SRC = ROOT / "src"  # so the node can import our fleet package
+SRC = ROOT / "src"  # so the node can import the fleet package
 VENV_PYTHON = ROOT / ".venv" / "bin" / "python"  # has scipy; falls back to the system Python in CI
 PYTHON = str(VENV_PYTHON) if VENV_PYTHON.exists() else sys.executable
 

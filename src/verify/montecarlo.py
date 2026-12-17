@@ -367,7 +367,7 @@ def campaign_markdown(results: list[CampaignResult]) -> str:
         "Each campaign runs the system many times under random conditions. A run **succeeds** if it "
         "meets every success requirement. Each **target** is then judged on its confidence interval: "
         "it passes only if its cautious bound meets it. So `success_rate >= 0.95` at 95% confidence "
-        "means *we are 95% sure the true success rate is at least 95%*. Negative campaigns "
+        "means that the lower 95% confidence bound on the success rate is at least 0.95. Negative campaigns "
         "(expected: FAIL) show that the statistics can tell a weak design from a good one.",
         "",
         "| Campaign | Runs | Successes | Success rate (95% bounds) | Expected | Verdict | OK |",

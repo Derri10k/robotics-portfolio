@@ -1,4 +1,4 @@
-# MoveIt's own IK solver (used by RViz's drag handles). Our Python IK is used by the demo script.
+# MoveIt's own IK solver (used by RViz's drag handles). The Python IK is used by the demo script.
 arm:
   kinematics_solver: kdl_kinematics_plugin/KDLKinematicsPlugin
   kinematics_solver_search_resolution: 0.005

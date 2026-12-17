@@ -1,6 +1,6 @@
 # Gazebo Tracking Results
 
-Pick-and-place routine planned with our numerical IK and quintic trajectories,
+Pick-and-place routine planned with the numerical IK and quintic trajectories,
 executed by ros2_control's joint_trajectory_controller in Gazebo with gravity and joint friction.
 
 | joint | max error (deg) | RMS error (deg) |

@@ -1,6 +1,6 @@
 """Robustness experiment: how do PD and PID cope with sensor noise and heavier payloads?
 
-Same 2-link arm, motors and 3-second move as steps 4-5. Two sweeps:
+Same 2-link arm, motors and 3-second move as the tuning experiment. Two sweeps:
     sensor noise:  random error added to every joint reading (0 to 0.02 rad)
     payload:       the constant load (gravity stand-in) scaled from 0.5x to 4x
 

@@ -68,7 +68,7 @@ def track_trajectory(
 
 
 def default_arm_sim(initial_position) -> JointMotorSim:
-    """Motor model for our two-link arm.
+    """Motor model for the two-link arm.
 
     The shoulder is heavier than the elbow, and both feel a steady
     downward pull (a simple stand-in for gravity).

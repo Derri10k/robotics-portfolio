@@ -1,5 +1,5 @@
 # Runs the full Gazebo pick-and-place on every push (no window, "headless"), once with
-# ros2_control's standard trajectory controller and once with our own C++ PID controller.
+# ros2_control's standard trajectory controller and once with the C++ PID controller.
 # The tracking-error reports are saved as downloadable artifacts.
 name: Gazebo simulation
 
@@ -29,7 +29,7 @@ jobs:
             ros-jazzy-ros2controlcli python3-matplotlib
           rosdep update --rosdistro jazzy
           rosdep install --from-paths ros --ignore-src -y --rosdistro jazzy
-      - name: Build our C++ controller
+      - name: Build the C++ controller
         shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash
@@ -104,7 +104,7 @@ jobs:
             ros-jazzy-gz-ros2-control ros-jazzy-ros2-controllers
           rosdep update --rosdistro jazzy
           rosdep install --from-paths ros --ignore-src -y --rosdistro jazzy
-      - name: Build our C++ controller
+      - name: Build the C++ controller
         shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash

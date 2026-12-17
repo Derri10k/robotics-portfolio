@@ -1,4 +1,4 @@
-"""Check that the generated URDF describes exactly the same robot as our DH maths."""
+"""Check that the generated URDF describes exactly the same robot as the DH kinematics."""
 
 import importlib.util
 import xml.etree.ElementTree as ET

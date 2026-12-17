@@ -185,8 +185,8 @@ def scenarios_section(results: list[dict]) -> str:
             f"<td><div class='checks'>{checks}</div></td><td>{badge(kind, verdict)}</td></tr>"
         )
     return (
-        "<p class='muted'>Bars show how much of each limit the worst seed used. The tick is the limit: "
-        "a bar past it breaks the requirement, which is what negative tests are meant to do.</p>"
+        "<p class='muted'>Bars show the share of each limit used by the worst seed. The tick marks "
+        "the limit; negative tests are expected to exceed it.</p>"
         "<table><thead><tr><th>Scenario</th><th>Requirement checks</th><th>Result</th></tr></thead><tbody>"
         + "".join(body)
         + "</tbody></table>"
@@ -211,9 +211,9 @@ def campaigns_section(results: list[dict]) -> str:
             f"{targets}</div>"
         )
     return (
-        "<p class='muted'>Dot: the estimate. Bar: the range we are confident the true value lies in. "
-        "Dashed line: the target. A target is met only when the whole cautious side of the bar is on "
-        "the right side of the line.</p><div class='cards'>" + "".join(cards) + "</div>"
+        "<p class='muted'>Dot: estimate. Bar: 95% confidence interval. "
+        "Dashed line: target. A target is met when the conservative end of the interval is on the "
+        "passing side of the line.</p><div class='cards'>" + "".join(cards) + "</div>"
     )
 
 

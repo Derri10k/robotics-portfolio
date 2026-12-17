@@ -1,4 +1,4 @@
-"""Gazebo arm + our C++ PID controller + the safety supervisor:
+"""Gazebo arm + the C++ PID controller + the safety supervisor:
 
     ros2 launch ros/six_dof/safety/safety.launch.py            (with the Gazebo window)
     ros2 launch ros/six_dof/safety/safety.launch.py gui:=false (no window)
